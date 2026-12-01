@@ -517,8 +517,10 @@ function VisitorsWorkspace({ name }: { name: string }) {
                 variant={visao === valor ? 'primary' : 'secondary'}
                 aria-pressed={visao === valor}
                 onClick={() => {
+                  if (visao === valor && carregandoHistorico) return
+                  // Clicar na aba já aberta também recarrega a lista.
+                  carregarHistorico()
                   if (visao !== valor) {
-                    carregarHistorico()
                     setHistorico(null)
                     setHistoricoPage(1)
                     setVisao(valor)
@@ -528,9 +530,6 @@ function VisitorsWorkspace({ name }: { name: string }) {
                 {label}
               </Button>
             ))}
-            <Button variant="secondary" onClick={carregarHistorico} disabled={carregandoHistorico}>
-              Atualizar
-            </Button>
           </div>
           {visao !== 'contatos' && (
             <form
@@ -557,12 +556,18 @@ function VisitorsWorkspace({ name }: { name: string }) {
           {historicoErro && (
             <Notice tone="alert" role="alert">
               {historicoErro}
+              <div className={styles.retry}>
+                <Button variant="secondary" size="sm" onClick={carregarHistorico}>
+                  Tentar novamente
+                </Button>
+              </div>
             </Notice>
           )}
           {!carregandoHistorico && !historicoErro && historico?.items.length === 0 && (
             <Notice>Nenhum registro nesta lista.</Notice>
           )}
           {!carregandoHistorico &&
+            !historicoErro &&
             historico?.items.map((item) => (
               <div key={item.id} className={styles.history}>
                 <Text>
@@ -602,7 +607,7 @@ function VisitorsWorkspace({ name }: { name: string }) {
                 )}
               </div>
             ))}
-          {historico && (
+          {!carregandoHistorico && !historicoErro && historico && (
             <Paginacao
               page={historicoPage}
               total={historico.total}

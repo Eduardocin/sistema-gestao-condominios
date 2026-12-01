@@ -26,11 +26,15 @@
   font-size: var(--font-size-xs);
 }
 
+.slot:disabled {
+  cursor: not-allowed;
+}
+
 .free {
   background: var(--color-surface);
   color: var(--color-text-main);
 }
-.free:hover {
+.free:hover:not(:disabled) {
   background: var(--color-primary-soft);
 }
 
@@ -39,7 +43,7 @@
   border-color: var(--color-success-strong);
   color: var(--color-text-on-strong);
 }
-.own:hover {
+.own:hover:not(:disabled) {
   background: var(--color-success-strong-hover);
 }
 

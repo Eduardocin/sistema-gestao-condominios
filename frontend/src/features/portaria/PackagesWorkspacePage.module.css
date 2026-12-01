@@ -8,6 +8,11 @@
   overflow-wrap: anywhere;
 }
 
+.form > div,
+.content > div {
+  margin-bottom: 0;
+}
+
 .header,
 .tools,
 .actions,
@@ -16,6 +21,22 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+.inlineForm {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.inlineForm > div {
+  margin-bottom: 0;
+}
+
+.photoGroup {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .header,

@@ -14,7 +14,7 @@ import {
 } from '../../components'
 import { useAuth } from '../auth/context'
 import { ResidentWorkspace } from '../resident/ResidentWorkspace'
-import { createEncomendasClient } from './encomendas-api'
+import { createEncomendasClient, isStalePackageError } from './encomendas-api'
 import type { PackageRecord, PackageStatus } from './encomendas-api'
 import styles from './PackagesWorkspacePage.module.css'
 
@@ -43,7 +43,7 @@ function failureMessage(error: unknown) {
     if (error.response?.status === 404)
       return 'Esta encomenda não está mais disponível para sua conta.'
     if (error.response?.status === 409)
-      return 'A situação mudou. Atualize a lista antes de tentar novamente.'
+      return 'A situação mudou. A lista foi atualizada; confira antes de tentar novamente.'
     if (error.response?.status === 403) return 'Seu acesso não permite confirmar esta encomenda.'
     if (error.response?.status === 429)
       return 'Muitas tentativas. Aguarde um pouco e tente novamente.'
@@ -139,6 +139,7 @@ function ResidentPackages() {
       reload()
     } catch (error) {
       setActionError(failureMessage(error))
+      if (isStalePackageError(error)) reload()
     } finally {
       setPending(false)
     }
@@ -201,6 +202,7 @@ function ResidentPackages() {
             <Select
               label="Unidade"
               value={activeUnit}
+              disabled={pending || units.length <= 1}
               options={units.map((unit) => ({ value: unit.id, label: unit.identificacao }))}
               onChange={(event) => {
                 setUnitId(event.target.value)
@@ -220,9 +222,6 @@ function ResidentPackages() {
                   {isLoading ? 'Atualizando registros…' : `${total} registro(s)`}
                 </Text>
               </div>
-              <Button variant="secondary" size="sm" onClick={reload} disabled={isLoading}>
-                Atualizar lista
-              </Button>
             </div>
             {isLoading ? (
               <Text role="status">Carregando encomendas…</Text>
@@ -287,7 +286,11 @@ function ResidentPackages() {
       <Modal
         isOpen={!!selected}
         onClose={() => {
-          if (!pending) setSelected(null)
+          if (!pending) {
+            setSelected(null)
+            setPhotoRecord(null)
+            setActionError(null)
+          }
         }}
         title="Detalhes da encomenda"
       >

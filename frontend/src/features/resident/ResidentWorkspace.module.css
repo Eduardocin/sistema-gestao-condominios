@@ -12,9 +12,17 @@
   align-items: end;
 }
 
-/* Em linha, a margem inferior do campo deixaria o botão desalinhado do input. */
+/* Em grids com gap, a margem inferior do FormField dobraria o espaçamento e desalinharia botões. */
+.content > div,
+.form > div,
 .filters > div {
   margin-bottom: 0;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
 }
 
 .filters > button {

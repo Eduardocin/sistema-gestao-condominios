@@ -1,3 +1,4 @@
+import axios from 'axios'
 import type { AxiosInstance } from 'axios'
 
 export type PackageStatus =
@@ -171,4 +172,43 @@ export function createEncomendasClient(http: AxiosInstance) {
   }
 
   return { list, get, register, units, residents, employees, deliver, confirm, photoUrl }
+}
+
+/** Registro que mudou ou sumiu enquanto a tela estava aberta: a lista precisa ser recarregada. */
+export function isStalePackageError(error: unknown) {
+  return axios.isAxiosError(error) && [404, 409].includes(error.response?.status ?? 0)
+}
+
+export function packageApiError(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 404)
+      return 'Este registro não está mais disponível neste condomínio.'
+    if (error.response?.status === 409)
+      return 'A situação da encomenda mudou. A lista foi atualizada; confira e tente novamente.'
+    if (error.response?.status === 413 || error.response?.status === 422)
+      return 'Confira os dados e a foto. Use uma imagem JPG, PNG ou WebP de até 5 MB.'
+    if (error.response?.status === 503)
+      return 'O armazenamento de fotos está indisponível. Seus dados continuam no formulário; tente novamente.'
+    if (error.response?.status === 403) return 'Seu perfil não tem permissão para esta operação.'
+    if (error.response?.status === 429)
+      return 'Muitas tentativas. Aguarde um pouco e tente novamente.'
+  }
+  return 'Não foi possível concluir a operação. Verifique a conexão e tente novamente.'
+}
+
+/** Erro de uma ação de portaria; quando o 404 dispara recarga da lista, informa isso. */
+export function packageActionError(error: unknown, reloadedOnStale: boolean) {
+  const message = packageApiError(error)
+  return reloadedOnStale && axios.isAxiosError(error) && error.response?.status === 404
+    ? `${message} A lista foi atualizada.`
+    : message
+}
+
+/** A entrega só depende de funcionários e moradores; falha ao carregar unidades não deve bloqueá-la. */
+export function deliveryLookupError(
+  _unitsError: string | null,
+  employeesError: string | null,
+  residentsError: string | null,
+) {
+  return employeesError ?? residentsError
 }

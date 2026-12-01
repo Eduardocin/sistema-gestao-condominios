@@ -10,7 +10,7 @@ import {
   Text,
 } from '../../components'
 import { useAuth } from './context'
-import { condominiumNotice, homePath, profileLabels } from './navigation'
+import { condominiumNotice, homePath, profileLabels, rejectedCondominiumPath } from './navigation'
 import { AccessDenied, RequireSession } from './SessionPages'
 import { residentTabPermissions, visibleResidentNavigation } from '../resident/resident-navigation'
 import { MyCondominiums } from '../condominiums/MyCondominiums'
@@ -134,8 +134,9 @@ export function WorkspacePage({ area }: { area: string }) {
     identity.condominio?.nome ??
     (identity.administrador_plataforma ? 'Gestão da plataforma' : 'Minha conta')
   const notice = condominiumNotice(identity.condominio?.status)
+  const rejectedPath = rejectedCondominiumPath(identity)
   const tools = (
-    <div className={styles.actions}>
+    <div className={styles.tools}>
       {snapshot.condominiums.length > 1 && (
         <Link to="/selecionar-condominio">Trocar condomínio</Link>
       )}
@@ -178,28 +179,32 @@ export function WorkspacePage({ area }: { area: string }) {
         )}
         {(area === 'sem-condominio' || area === 'administracao') && <MyCondominiums />}
         {area === 'morador' && <ResidentNotices />}
-        {(area === 'sem-condominio' || area === 'morador') && (
-          <div>
-            <ButtonLink to="/app/vincular-unidade" variant="secondary">
-              Vincular unidade
-            </ButtonLink>
-          </div>
-        )}
-        {!identity.administrador_plataforma && (
-          <div>
-            <ButtonLink to="/app/perfil" variant="secondary">
-              Editar perfil
-            </ButtonLink>
-          </div>
-        )}
-        {area === 'morador' &&
-          identity.unidades.some((unit) => unit.abas?.includes('usuarios')) && (
-            <div>
-              <ButtonLink to="/app/morador/permissoes" variant="secondary">
-                Permissões dos moradores
+        {(rejectedPath ||
+          area === 'sem-condominio' ||
+          area === 'morador' ||
+          !identity.administrador_plataforma) && (
+          <div className={styles.tools}>
+            {rejectedPath && (
+              <ButtonLink to={rejectedPath}>Corrigir e reenviar cadastro</ButtonLink>
+            )}
+            {(area === 'sem-condominio' || area === 'morador') && (
+              <ButtonLink to="/app/vincular-unidade" variant="secondary">
+                Vincular unidade
               </ButtonLink>
-            </div>
-          )}
+            )}
+            {!identity.administrador_plataforma && (
+              <ButtonLink to="/app/perfil" variant="secondary">
+                Editar perfil
+              </ButtonLink>
+            )}
+            {area === 'morador' &&
+              identity.unidades.some((unit) => unit.abas?.includes('usuarios')) && (
+                <ButtonLink to="/app/morador/permissoes" variant="secondary">
+                  Permissões dos moradores
+                </ButtonLink>
+              )}
+          </div>
+        )}
         <Card>
           <Heading level={2} size="md">
             Seu acesso

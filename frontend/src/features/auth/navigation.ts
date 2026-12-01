@@ -16,3 +16,14 @@ export function homePath(identity: Identity, condominiums: Condominium[]): strin
   if (identity.condominio.status !== 'ativo') return '/app/sem-condominio'
   return destinations[identity.condominio.perfil]
 }
+
+export function rejectedCondominiumPath(identity: Identity): string | null {
+  if (
+    !identity.administrador_plataforma &&
+    identity.condominio?.perfil === 'administracao' &&
+    identity.condominio.status === 'rejeitado'
+  ) {
+    return '/app/administracao/condominio'
+  }
+  return null
+}

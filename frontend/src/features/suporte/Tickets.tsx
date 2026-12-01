@@ -16,7 +16,7 @@ import { FormField } from '../../components/FormField'
 import fieldStyles from '../../components/FormField.module.css'
 import { CommunityLoadError, CommunityPageControls } from '../resident/ResidentCommunity'
 import styles from '../resident/ResidentWorkspace.module.css'
-import { supportError, ticketStatusLabels } from './suporte-api.ts'
+import { reportPeriodError, supportError, ticketStatusLabels } from './suporte-api.ts'
 import type { SupportClient, SupportScope, Ticket, TicketStatus } from './suporte-api.ts'
 import { dateTime, useSupportQuery } from './support-state.ts'
 
@@ -44,6 +44,7 @@ export function TicketsView({ scope, api }: { scope: SupportScope; api: SupportC
   const [page, setPage] = useState(1)
   const [draft, setDraft] = useState(noFilters)
   const [filters, setFilters] = useState(noFilters)
+  const [filterError, setFilterError] = useState('')
   const [dialog, setDialog] = useState<{ kind: 'create' } | { kind: 'detail'; id: string }>()
   const [success, setSuccess] = useState('')
   const busy = useRef(false)
@@ -71,6 +72,12 @@ export function TicketsView({ scope, api }: { scope: SupportScope; api: SupportC
 
   function apply(event: FormEvent) {
     event.preventDefault()
+    if (platform) {
+      const periodProblem = reportPeriodError({ data_de: draft.de, data_ate: draft.ate })
+      setFilterError(periodProblem)
+      if (periodProblem) return
+    }
+    setFilterError('')
     setPage(1)
     setFilters(draft)
   }
@@ -116,6 +123,7 @@ export function TicketsView({ scope, api }: { scope: SupportScope; api: SupportC
             onClick={() => {
               setDraft(noFilters)
               setFilters(noFilters)
+              setFilterError('')
               setPage(1)
             }}
           >
@@ -133,6 +141,11 @@ export function TicketsView({ scope, api }: { scope: SupportScope; api: SupportC
           )}
         </div>
       </form>
+      {filterError && (
+        <Notice tone="alert" role="alert">
+          {filterError}
+        </Notice>
+      )}
       {success && (
         <Notice tone="success" role="status">
           {success}
@@ -225,16 +238,24 @@ function TicketForm({
   const uploaded = useRef(new Map<File, string>())
   const descriptionId = useId()
 
-  function choose(chosen: File[]) {
-    setFiles(chosen)
+  function choose(input: HTMLInputElement) {
+    const chosen = Array.from(input.files ?? [])
     uploaded.current.clear()
-    setFileError(
+    const invalid =
       chosen.length > 5
         ? 'Selecione até cinco arquivos.'
-        : chosen.some((file) => !supportedFiles.includes(file.type) || file.size > maxBytes)
+        : chosen.some(
+              (file) => !supportedFiles.includes(file.type) || file.size === 0 || file.size > maxBytes,
+            )
           ? 'Use imagens JPG, PNG ou WebP de até 5 MB cada.'
-          : '',
-    )
+          : ''
+    setFileError(invalid)
+    if (invalid) {
+      setFiles([])
+      input.value = ''
+      return
+    }
+    setFiles(chosen)
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -285,7 +306,7 @@ function TicketForm({
         multiple
         accept={supportedFiles.join(',')}
         disabled={pending}
-        onChange={(event) => choose(Array.from(event.target.files ?? []))}
+        onChange={(event) => choose(event.currentTarget)}
       />
       {fileError && (
         <Notice tone="alert" role="alert">
@@ -481,6 +502,8 @@ function AttachmentButton({ id, label, api }: { id: string; label: string; api: 
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('URL inválida')
       const link = document.createElement('a')
       link.href = url.href
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
       link.referrerPolicy = 'no-referrer'
       link.click()
       setState('idle')

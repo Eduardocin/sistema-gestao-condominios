@@ -482,6 +482,8 @@ function VisitorsWorkspace({ name }: { name: string }) {
           api={api}
           unidades={unidadeOptions}
           funcionarios={funcionarioOptions}
+          carregandoOpcoes={carregandoOpcoes}
+          opcoesErro={opcoesErro}
           mensagem={mensagem}
           onEntrada={() => {
             setSucesso('Entrada de visitante avulso registrada.')
@@ -517,8 +519,8 @@ function VisitorsWorkspace({ name }: { name: string }) {
                 variant={visao === valor ? 'primary' : 'secondary'}
                 aria-pressed={visao === valor}
                 onClick={() => {
+                  carregarHistorico()
                   if (visao !== valor) {
-                    carregarHistorico()
                     setHistorico(null)
                     setHistoricoPage(1)
                     setVisao(valor)
@@ -528,13 +530,10 @@ function VisitorsWorkspace({ name }: { name: string }) {
                 {label}
               </Button>
             ))}
-            <Button variant="secondary" onClick={carregarHistorico} disabled={carregandoHistorico}>
-              Atualizar
-            </Button>
           </div>
           {visao !== 'contatos' && (
             <form
-              className={styles.tools}
+              className={styles.inlineForm}
               onSubmit={(event) => {
                 event.preventDefault()
                 carregarHistorico()
@@ -772,6 +771,9 @@ function VisitorsWorkspace({ name }: { name: string }) {
                   disabled={pendente || carregandoOpcoes}
                   onChange={(event) => setFuncionarioSaida(event.target.value)}
                 />
+                {!carregandoOpcoes && !opcoesErro && funcionarios.length === 0 && (
+                  <Notice>Nenhum funcionário ativo foi encontrado.</Notice>
+                )}
                 {acaoErro && (
                   <Notice tone="alert" role="alert">
                     {acaoErro}

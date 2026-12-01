@@ -40,15 +40,25 @@ export function RegistrationPage({ profile }: { profile: 'morador' | 'administra
       setError('Escolha uma senha diferente do e-mail.')
       return
     }
+    const phoneDigits = value('telefone').replace(/\D/g, '')
+    if (!/^[0-9]{10,11}$/.test(phoneDigits)) {
+      setError('Informe um telefone válido com DDD (10 ou 11 números).')
+      return
+    }
+    const docDigits = value('documento').replace(/\D/g, '')
+    if (administration && !/^[0-9]{11}|[0-9]{14}$/.test(docDigits)) {
+      setError('Informe um CPF (11 números) ou CNPJ (14 números) válido.')
+      return
+    }
     setPending(true)
     setError(null)
     try {
       await client.register(profile, {
         nome: value('nome').trim(),
         email: value('email').trim().toLowerCase(),
-        telefone: value('telefone').replace(/\D/g, ''),
+        telefone: phoneDigits,
         senha: value('senha'),
-        ...(administration ? { documento: value('documento').replace(/\D/g, '') } : {}),
+        ...(administration ? { documento: docDigits } : {}),
       })
     } catch (cause) {
       setError(
@@ -91,7 +101,7 @@ export function RegistrationPage({ profile }: { profile: 'morador' | 'administra
               required
               minLength={3}
               maxLength={120}
-              pattern={administration ? undefined : '\\S+(?:\\s+\\S+)+'}
+              pattern={administration ? undefined : '\\s*\\S+(?:\\s+\\S+)+\\s*'}
               hint={administration ? undefined : 'Informe nome e sobrenome.'}
               disabled={pending}
             />
@@ -102,9 +112,8 @@ export function RegistrationPage({ profile }: { profile: 'morador' | 'administra
                 inputMode="numeric"
                 autoComplete="off"
                 required
-                pattern="[0-9]{11}|[0-9]{14}"
-                maxLength={14}
-                hint="Somente números, 11 ou 14 dígitos."
+                maxLength={18}
+                hint="CPF ou CNPJ (11 ou 14 números)."
                 disabled={pending}
               />
             )}
@@ -114,10 +123,9 @@ export function RegistrationPage({ profile }: { profile: 'morador' | 'administra
               type="tel"
               autoComplete="tel-national"
               required
-              pattern="[0-9]{10,11}"
               minLength={10}
-              maxLength={11}
-              hint="Somente números, incluindo o DDD."
+              maxLength={16}
+              hint="Informe o número com DDD."
               disabled={pending}
             />
             <Input

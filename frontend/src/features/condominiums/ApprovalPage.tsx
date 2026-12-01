@@ -69,7 +69,10 @@ export function ApprovalPage() {
         params: { status, busca: query || undefined, page, page_size: 20 },
         signal: controller.signal,
       })
-      .then(({ data }) => setList(data))
+      .then(({ data }) => {
+        setList(data)
+        setError('')
+      })
       .catch(() => {
         if (!controller.signal.aborted) setError('Não foi possível carregar os condomínios.')
       })
@@ -242,6 +245,7 @@ export function ApprovalPage() {
             </div>
           )}
         </Card>
+        {detailLoading && <Text role="status">Carregando detalhes do condomínio…</Text>}
         {detail && (
           <Card className={styles.content}>
             <Heading level={2}>{detail.nome}</Heading>

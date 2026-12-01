@@ -260,8 +260,11 @@ export function CondominiumSettingsPage() {
   }
 
   const blocks = structure?.blocos ?? []
-  const floors = blocks.flatMap((block) =>
-    block.andares.map((floor) => ({ ...floor, blocoNome: block.nome })),
+  const activeBlocks = blocks.filter((block) => block.ativo)
+  const floors = activeBlocks.flatMap((block) =>
+    block.andares
+      .filter((floor) => floor.ativo)
+      .map((floor) => ({ ...floor, blocoNome: block.nome })),
   )
   const newFloorOrder =
     Math.max(
@@ -289,7 +292,7 @@ export function CondominiumSettingsPage() {
         ),
       }}
     >
-      <main className={styles.content}>
+      <div className={styles.content}>
         <Heading level={1}>Condomínio e estrutura</Heading>
         <Text tone="secondary">
           Edite os dados e mantenha blocos, andares e unidades. Os registros desativados permanecem
@@ -508,6 +511,7 @@ export function CondominiumSettingsPage() {
                 <Input
                   label="Novo bloco"
                   value={newBlock}
+                  maxLength={50}
                   onChange={(event) => {
                     setNewBlock(event.target.value)
                     markStructureDraft('new-block', Boolean(event.target.value.trim()))
@@ -515,7 +519,7 @@ export function CondominiumSettingsPage() {
                   required
                   disabled={busy}
                 />
-                <Button type="submit" loading={busy}>
+                <Button type="submit" loading={busy} disabled={!responsibleId}>
                   Adicionar bloco
                 </Button>
               </form>
@@ -523,7 +527,8 @@ export function CondominiumSettingsPage() {
                 <Select
                   label="Bloco do novo andar"
                   value={blockId}
-                  options={blocks.map((block) => ({ value: block.id, label: block.nome }))}
+                  disabled={busy || !activeBlocks.length}
+                  options={activeBlocks.map((block) => ({ value: block.id, label: block.nome }))}
                   onChange={(event) => setBlockId(event.target.value)}
                 />
                 <Input
@@ -536,7 +541,7 @@ export function CondominiumSettingsPage() {
                   required
                   disabled={busy}
                 />
-                <Button type="submit" loading={busy} disabled={!blockId}>
+                <Button type="submit" loading={busy} disabled={!blockId || !responsibleId}>
                   Adicionar andar
                 </Button>
               </form>
@@ -544,6 +549,7 @@ export function CondominiumSettingsPage() {
                 <Select
                   label="Andar da nova unidade"
                   value={floorId}
+                  disabled={busy || !floors.length}
                   options={floors.map((floor) => ({
                     value: floor.id,
                     label: `${floor.blocoNome} · ${floor.nome}`,
@@ -560,14 +566,14 @@ export function CondominiumSettingsPage() {
                   required
                   disabled={busy}
                 />
-                <Button type="submit" loading={busy} disabled={!floorId}>
+                <Button type="submit" loading={busy} disabled={!floorId || !responsibleId}>
                   Adicionar unidade
                 </Button>
               </form>
             </Card>
           </>
         )}
-      </main>
+      </div>
     </OperationsLayout>
   )
 }

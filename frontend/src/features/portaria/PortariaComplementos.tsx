@@ -23,7 +23,12 @@ interface ApoioPortaria {
 }
 
 export function CadastroAvulso(
-  props: ApoioPortaria & { funcionarios: Opcao[]; onEntrada: () => void },
+  props: ApoioPortaria & {
+    funcionarios: Opcao[]
+    carregandoOpcoes?: boolean
+    opcoesErro?: string
+    onEntrada: () => void
+  },
 ) {
   const [aberto, setAberto] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -57,12 +62,16 @@ function FormularioAvulso({
   api,
   unidades,
   funcionarios,
+  carregandoOpcoes,
+  opcoesErro,
   mensagem,
   onEntrada,
   salvando,
   onSalvando,
 }: ApoioPortaria & {
   funcionarios: Opcao[]
+  carregandoOpcoes?: boolean
+  opcoesErro?: string
   onEntrada: () => void
   salvando: boolean
   onSalvando: (valor: boolean) => void
@@ -104,6 +113,10 @@ function FormularioAvulso({
   async function enviar(event: FormEvent) {
     event.preventDefault()
     if (salvando || !autorizado || !morador) return
+    if (!nome.trim()) {
+      setErro('Informe o nome do visitante avulso.')
+      return
+    }
     setErro('')
     onSalvando(true)
     try {
@@ -124,12 +137,18 @@ function FormularioAvulso({
 
   return (
     <form className={styles.form} onSubmit={(event) => void enviar(event)}>
+      {carregandoOpcoes && <Text role="status">Carregando unidades e funcionários…</Text>}
+      {opcoesErro && (
+        <Notice tone="alert" role="alert">
+          {opcoesErro}
+        </Notice>
+      )}
       <Select
         label="Unidade de destino"
         required
         value={unidade}
         options={unidades}
-        disabled={salvando}
+        disabled={salvando || carregandoOpcoes}
         onChange={(event) => {
           setUnidade(event.target.value)
           setMorador('')

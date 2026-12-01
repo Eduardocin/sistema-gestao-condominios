@@ -1,6 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { cx } from '../utils/cx'
+import {
+  canShiftCalendarMonth,
+  daysInMonth,
+  saoPauloToday,
+  shiftMonth,
+  startOfDay,
+} from './calendar-utils'
 import styles from './Calendar.module.css'
 
 export interface CalendarProps {
@@ -16,27 +23,24 @@ export interface CalendarProps {
   className?: string
 }
 
-const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, amount: number) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + amount)
-const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate()
 const pad = (value: number) => String(value).padStart(2, '0')
 const keyOf = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-
-/** Move para outro mês mantendo o dia, quando existir (31 de janeiro -> 28 de fevereiro). */
-function shiftMonth(date: Date, amount: number) {
-  const target = new Date(date.getFullYear(), date.getMonth() + amount, 1)
-  const day = Math.min(date.getDate(), daysInMonth(target.getFullYear(), target.getMonth()))
-  return new Date(target.getFullYear(), target.getMonth(), day)
-}
 
 export function Calendar({ value, onChange, onMonthChange, dayMarkers, min, max, locale = 'pt-BR', className }: CalendarProps) {
   const titleId = useId()
   const gridRef = useRef<HTMLTableElement>(null)
   const moveFocus = useRef(false)
-  const today = startOfDay(new Date())
+  const today = saoPauloToday()
   // A data com foco define também o mês exibido
-  const [focusDate, setFocusDate] = useState(() => startOfDay(value ?? new Date()))
+  const [focusDate, setFocusDate] = useState(() => startOfDay(value ?? today))
+  const valueKey = value ? keyOf(startOfDay(value)) : ''
+  const [syncedValueKey, setSyncedValueKey] = useState(valueKey)
+  if (valueKey !== syncedValueKey) {
+    setSyncedValueKey(valueKey)
+    if (value) setFocusDate(startOfDay(value))
+  }
 
   const year = focusDate.getFullYear()
   const month = focusDate.getMonth()
@@ -96,6 +100,9 @@ export function Calendar({ value, onChange, onMonthChange, dayMarkers, min, max,
     goTo(next, true)
   }
 
+  const canPrev = canShiftCalendarMonth(focusDate, -1, min, max)
+  const canNext = canShiftCalendarMonth(focusDate, 1, min, max)
+
   return (
     <div className={cx(styles.calendar, className)}>
       <div className={styles.header}>
@@ -103,6 +110,7 @@ export function Calendar({ value, onChange, onMonthChange, dayMarkers, min, max,
           type="button"
           className={styles.nav}
           aria-label="Mês anterior"
+          disabled={!canPrev}
           onClick={() => goTo(shiftMonth(focusDate, -1), false)}
         >
           <span aria-hidden="true">&lsaquo;</span>
@@ -114,12 +122,13 @@ export function Calendar({ value, onChange, onMonthChange, dayMarkers, min, max,
           type="button"
           className={styles.nav}
           aria-label="Próximo mês"
+          disabled={!canNext}
           onClick={() => goTo(shiftMonth(focusDate, 1), false)}
         >
           <span aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
-      <table ref={gridRef} className={styles.grid} aria-labelledby={titleId} onKeyDown={handleKeyDown}>
+      <table ref={gridRef} role="grid" className={styles.grid} aria-labelledby={titleId} onKeyDown={handleKeyDown}>
         <thead>
           <tr>
             {weekdays.map((day) => (

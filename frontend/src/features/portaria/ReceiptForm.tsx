@@ -29,6 +29,7 @@ export function ReceiptForm({ onSave, onCancel }: { onSave: (parcel: Parcel) => 
     setReading(false)
     if (!file) return
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      event.target.value = ''
       setPhotoError('Selecione uma imagem JPG, PNG ou WebP de até 5 MB. Os outros campos foram mantidos.')
       return
     }
@@ -54,7 +55,11 @@ export function ReceiptForm({ onSave, onCancel }: { onSave: (parcel: Parcel) => 
   function submit(event: FormEvent) {
     event.preventDefault()
     if (reading) return
-    if (!photo) setPhotoError('Anexe uma foto antes de confirmar o recebimento.')
+    if (!photo) {
+      setPhotoError('Anexe uma foto antes de confirmar o recebimento.')
+      setError('')
+      return
+    }
     const result = receivePackage({ unitId, residentId, employeeId, description, photo }, new Date().toISOString())
     if (!result.ok) { setError(result.error); return }
     onSave(result.value)

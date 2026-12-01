@@ -56,7 +56,7 @@ export function PackageReportView({ api }: { api: SupportClient }) {
           onChange={(event) => setDraft({ ...draft, data_ate: event.target.value })}
         />
         <div className={styles.actions}>
-          <Button type="submit">Atualizar</Button>
+          <Button type="submit">Filtrar</Button>
           <Button
             variant="secondary"
             onClick={() => {
@@ -79,7 +79,7 @@ export function PackageReportView({ api }: { api: SupportClient }) {
       {report && (
         <>
           <Text tone="secondary">{periodText(report.periodo)}</Text>
-          <div className={styles.tools}>
+          <div className={styles.metrics}>
             <MetricCard
               label="Registradas"
               value={report.totais.registradas}

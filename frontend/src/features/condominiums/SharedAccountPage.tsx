@@ -133,7 +133,7 @@ export function SharedAccountPage() {
     }
     await perform(
       async () => {
-        await api.saveSharedAccount({ login, senha: password, responsavel_id: responsibleId })
+        await api.saveSharedAccount({ login: login.trim(), senha: password, responsavel_id: responsibleId })
         setPassword('')
       },
       account ? 'Credenciais atualizadas.' : 'Conta compartilhada criada.',
@@ -170,7 +170,7 @@ export function SharedAccountPage() {
         ),
       }}
     >
-      <main className={styles.content}>
+      <div className={styles.content}>
         <Heading level={1}>Conta de funcionários e responsáveis</Heading>
         <Text tone="secondary">
           A conta compartilhada dá acesso aos funcionários deste condomínio. A senha nunca é exibida
@@ -216,6 +216,8 @@ export function SharedAccountPage() {
               label="Nova senha"
               type="password"
               required
+              minLength={8}
+              maxLength={128}
               hint="De 8 a 128 caracteres, com pelo menos uma letra e um número. Informe novamente para trocar a senha."
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -305,7 +307,7 @@ export function SharedAccountPage() {
             </Button>
           </form>
         </Card>
-      </main>
+      </div>
     </OperationsLayout>
   )
 }

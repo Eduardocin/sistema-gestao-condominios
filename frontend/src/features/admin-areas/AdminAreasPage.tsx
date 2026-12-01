@@ -19,7 +19,7 @@ import fieldStyles from '../../components/FormField.module.css'
 import { useAuth } from '../auth/context'
 import { createAdminAreasClient } from './admin-areas-api'
 import type { AdminArea, AdminAreasClient, AreaStatusFilter } from './admin-areas-api'
-import { adminErrorMessage, isConflict } from './admin-errors'
+import { adminErrorMessage, clampedPage, isConflict } from './admin-errors'
 import { AdminAreasShell } from './AdminAreasShell'
 import {
   CAPACITY_MAX,
@@ -73,6 +73,7 @@ function AreasContent() {
   )
   const list = result?.data
   const pages = list ? Math.max(1, Math.ceil(list.total / list.page_size)) : 1
+  if (list && page > pages) setPage(clampedPage(page, list.total, list.page_size))
 
   function finish(message: string) {
     setToast(message)

@@ -51,3 +51,9 @@ export function errorStatus(error: unknown) {
 export function isConflict(error: unknown) {
   return errorStatus(error) === 409
 }
+
+/** Garante que a página atual não ultrapasse a última página após remoção/filtro. */
+export function clampedPage(page: number, total: number, pageSize: number) {
+  const last = Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
+  return Math.min(Math.max(1, page), last)
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card, Heading, Notice, Text } from '../../components'
+import { Badge, Card, Heading, Notice, Text } from '../../components'
 import { useAuth } from '../auth/context'
 import styles from '../resident/ResidentWorkspace.module.css'
 
@@ -36,9 +36,12 @@ export function ResidentNotices() {
       </Heading>
       {items.map((item) => (
         <article key={item.id} className={styles.listItem}>
-          <Heading level={3} size="sm">
-            {item.titulo}
-          </Heading>
+          <div className={styles.actions}>
+            <Heading level={3} size="sm">
+              {item.titulo}
+            </Heading>
+            {item.importante && <Badge variant="warning">Importante</Badge>}
+          </div>
           <Text>{item.texto}</Text>
         </article>
       ))}

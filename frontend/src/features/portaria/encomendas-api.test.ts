@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { AxiosError, AxiosHeaders } from 'axios'
 import { createSessionClient, sessionKey } from '../auth/session.ts'
-import { createEncomendasClient } from './encomendas-api.ts'
+import {
+  createEncomendasClient,
+  deliveryLookupError,
+  isStalePackageError,
+  packageActionError,
+} from './encomendas-api.ts'
 
 interface CapturedRequest {
   method: string
@@ -265,4 +271,27 @@ test('consulta a URL protegida da foto apenas pela API de arquivos', async () =>
   } finally {
     await testApi.close()
   }
+})
+
+test('reconhece 404/409 como registro desatualizado e só avisa recarga nas ações', () => {
+  const err = (status: number) =>
+    new AxiosError('x', undefined, undefined, undefined, {
+      status,
+      statusText: '',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: {},
+    })
+  assert.equal(isStalePackageError(err(404)), true)
+  assert.equal(isStalePackageError(err(409)), true)
+  assert.equal(isStalePackageError(err(422)), false)
+  assert.match(packageActionError(err(404), true), /A lista foi atualizada/)
+  assert.doesNotMatch(packageActionError(err(404), false), /lista foi atualizada/)
+  assert.match(packageActionError(err(409), true), /A lista foi atualizada/)
+})
+
+test('falha ao carregar unidades não bloqueia entrega quando funcionários e moradores carregaram', () => {
+  assert.equal(deliveryLookupError('erro unidades', null, null), null)
+  assert.equal(deliveryLookupError('erro unidades', 'erro funcionarios', null), 'erro funcionarios')
+  assert.equal(deliveryLookupError(null, null, 'erro moradores'), 'erro moradores')
 })

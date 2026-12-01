@@ -107,12 +107,14 @@ export function ResetPasswordPage() {
         </div>
         <Card>
           {done ? (
-            <>
+            <div className={styles.content}>
               <Notice tone="success" role="status" title="Senha alterada">
                 Sua senha foi redefinida. Entre com a nova senha.
               </Notice>
-              <Link to="/login">Ir para o login</Link>
-            </>
+              <div>
+                <Link to="/login">Ir para o login</Link>
+              </div>
+            </div>
           ) : !token ? (
             <Notice tone="alert" role="alert" title="Link incompleto">
               O link de recuperação está incompleto. Solicite um novo e-mail.
@@ -131,6 +133,7 @@ export function ResetPasswordPage() {
             </form>
           )}
         </Card>
+        {!done && <Link to="/login">← Voltar ao login</Link>}
       </Page>
       <PublicFooter />
     </>

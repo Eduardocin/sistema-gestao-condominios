@@ -43,6 +43,16 @@ export const noAuditFilters: AuditFilters = {
   recurso_tipo: '',
 }
 
+export interface AuditQueryState {
+  filters: AuditFilters
+  revision: number
+}
+
+/** Garante nova consulta mesmo quando os filtros escolhidos têm os mesmos valores dos atuais. */
+export function nextAuditQuery(current: AuditQueryState, filters: AuditFilters): AuditQueryState {
+  return { filters: { ...filters }, revision: current.revision + 1 }
+}
+
 export const auditPageSize = 20
 
 export function createAuditClient(http: AxiosInstance) {

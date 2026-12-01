@@ -79,7 +79,7 @@ export function PackageReportView({ api }: { api: SupportClient }) {
       {report && (
         <>
           <Text tone="secondary">{periodText(report.periodo)}</Text>
-          <div className={styles.tools}>
+          <div className={styles.metrics}>
             <MetricCard
               label="Registradas"
               value={report.totais.registradas}

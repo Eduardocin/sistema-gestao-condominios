@@ -38,9 +38,14 @@ export function AccessKeysPage() {
       client.http.get<Responsible[]>('/responsaveis-administracao', { signal: controller.signal }),
     ])
       .then(([unitResponse, responsibleResponse]) => {
+        const active = responsibleResponse.data.filter((person) => person.ativo)
         setUnits(unitResponse.data.items)
         setTotal(unitResponse.data.total)
-        setResponsibles(responsibleResponse.data.filter((person) => person.ativo))
+        setResponsibles(active)
+        setResponsible((current) =>
+          active.some((person) => person.id === current) ? current : (active[0]?.id ?? ''),
+        )
+        setError('')
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -108,6 +113,7 @@ export function AccessKeysPage() {
           <Select
             label="Unidade"
             value={selected}
+            disabled={pending}
             options={units.map((unit) => ({
               value: unit.id,
               label: [unit.bloco, unit.andar, unit.identificacao].filter(Boolean).join(' / '),
@@ -115,35 +121,42 @@ export function AccessKeysPage() {
             onChange={(event) => {
               setSelected(event.target.value)
               setDetail(undefined)
+              setConfirm(undefined)
               setSuccess('')
               setError('')
             }}
           />
-          <div className={styles.pagination}>
-            <Button
-              variant="secondary"
-              disabled={page === 1}
-              onClick={() => {
-                setPage(page - 1)
-                setSelected('')
-                setDetail(undefined)
-              }}
-            >
-              Anterior
-            </Button>
-            <Text>Página {page}</Text>
-            <Button
-              variant="secondary"
-              disabled={page * 20 >= total}
-              onClick={() => {
-                setPage(page + 1)
-                setSelected('')
-                setDetail(undefined)
-              }}
-            >
-              Próxima
-            </Button>
-          </div>
+          {total > 20 && (
+            <div className={styles.pagination}>
+              <Button
+                variant="secondary"
+                disabled={pending || page === 1}
+                onClick={() => {
+                  setPage(page - 1)
+                  setSelected('')
+                  setDetail(undefined)
+                  setConfirm(undefined)
+                }}
+              >
+                Anterior
+              </Button>
+              <Text>
+                Página {page} de {Math.max(1, Math.ceil(total / 20))}
+              </Text>
+              <Button
+                variant="secondary"
+                disabled={pending || page * 20 >= total}
+                onClick={() => {
+                  setPage(page + 1)
+                  setSelected('')
+                  setDetail(undefined)
+                  setConfirm(undefined)
+                }}
+              >
+                Próxima
+              </Button>
+            </div>
+          )}
           {detail && (
             <>
               <Text>
@@ -169,6 +182,7 @@ export function AccessKeysPage() {
               <Select
                 label="Responsável"
                 value={responsible}
+                disabled={pending}
                 options={responsibles.map((person) => ({ value: person.id, label: person.nome }))}
                 onChange={(event) => setResponsible(event.target.value)}
               />

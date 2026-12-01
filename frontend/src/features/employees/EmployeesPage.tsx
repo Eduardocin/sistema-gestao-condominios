@@ -106,10 +106,15 @@ function EmployeesContent({ name }: { name: string }) {
   function create(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
+    const nome = String(data.get('nome') ?? '').trim()
+    if (!nome) {
+      setError('Informe o nome completo do funcionário.')
+      return
+    }
     void mutate(
       () =>
         api.create({
-          nome: String(data.get('nome')),
+          nome,
           funcao: data.get('funcao') as Employee['funcao'],
           telefone: String(data.get('telefone')),
           email: String(data.get('email')),
@@ -180,8 +185,13 @@ function EmployeesContent({ name }: { name: string }) {
               event.preventDefault()
               const form = event.currentTarget
               const data = new FormData(form)
+              const nome = String(data.get('responsavel_nome') ?? '').trim()
+              if (!nome) {
+                setError('Informe o nome do responsável.')
+                return
+              }
               void mutate(
-                () => api.addResponsible(String(data.get('responsavel_nome'))),
+                () => api.addResponsible(nome),
                 'Responsável cadastrado.',
                 () => form.reset(),
               )
@@ -333,7 +343,10 @@ function EmployeesContent({ name }: { name: string }) {
       <Modal
         isOpen={createOpen}
         onClose={() => {
-          if (!pending) setCreateOpen(false)
+          if (!pending) {
+            setCreateOpen(false)
+            setError(null)
+          }
         }}
         title="Cadastrar funcionário"
       >
@@ -379,6 +392,7 @@ function EmployeesContent({ name }: { name: string }) {
             label="Responsável pelo cadastro"
             name="responsavel_id"
             required
+            defaultValue={responsibleOptions[0]?.value ?? ''}
             options={responsibleOptions}
             disabled={pending}
           />
@@ -391,7 +405,14 @@ function EmployeesContent({ name }: { name: string }) {
             <Button type="submit" loading={pending}>
               Cadastrar
             </Button>
-            <Button variant="secondary" disabled={pending} onClick={() => setCreateOpen(false)}>
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                setCreateOpen(false)
+                setError(null)
+              }}
+            >
               Cancelar
             </Button>
           </div>
@@ -400,7 +421,10 @@ function EmployeesContent({ name }: { name: string }) {
       <Modal
         isOpen={!!dismissEmployee}
         onClose={() => {
-          if (!pending) setDismissEmployee(null)
+          if (!pending) {
+            setDismissEmployee(null)
+            setError(null)
+          }
         }}
         title="Desligar funcionário"
       >
@@ -425,6 +449,7 @@ function EmployeesContent({ name }: { name: string }) {
             label="Responsável pelo desligamento"
             name="responsavel_id"
             required
+            defaultValue={responsibleOptions[0]?.value ?? ''}
             options={responsibleOptions}
             disabled={pending}
           />
@@ -437,7 +462,14 @@ function EmployeesContent({ name }: { name: string }) {
             <Button type="submit" loading={pending}>
               Confirmar desligamento
             </Button>
-            <Button variant="secondary" disabled={pending} onClick={() => setDismissEmployee(null)}>
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                setDismissEmployee(null)
+                setError(null)
+              }}
+            >
               Cancelar
             </Button>
           </div>

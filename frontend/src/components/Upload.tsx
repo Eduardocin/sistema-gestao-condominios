@@ -14,8 +14,9 @@ export function Upload({ label = 'Anexar arquivo', id: idProp, className, onChan
   const [fileNames, setFileNames] = useState<string[]>([])
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
-    setFileNames(Array.from(event.target.files ?? [], (file) => file.name))
     onChange?.(event)
+    // Lê após onChange para refletir limpeza caso o pai rejeite o arquivo selecionado.
+    setFileNames(Array.from(event.target.files ?? [], (file) => file.name))
   }
 
   return (

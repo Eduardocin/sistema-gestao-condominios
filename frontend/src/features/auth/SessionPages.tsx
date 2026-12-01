@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
-import { Button, ButtonLink, Card, Heading, Notice, Page, PublicHeader, Select, Text } from '../../components'
+import { Button, ButtonLink, Card, Heading, Notice, Page, PublicFooter, PublicHeader, Select, Text } from '../../components'
 import { useAuth } from './context'
 import { homePath, profileLabels } from './navigation'
 import { accessMessage } from './session'
@@ -16,7 +16,7 @@ export function SessionStatus() {
         <div className={styles.actions}><Button onClick={() => { void client.restore() }}>Tentar novamente</Button><Button variant="secondary" onClick={() => client.logout()}>Voltar ao login</Button></div>
       </>}
     </Card>
-  </Page></>
+  </Page><PublicFooter /></>
 }
 
 export function RequireSession({ children }: { children: ReactNode }) {
@@ -32,7 +32,7 @@ export function AppEntry() {
 }
 
 export function AccessDenied() {
-  return <Page className={styles.access}><Notice tone="alert" title="Acesso negado" role="alert">Seu perfil não permite abrir esta área. Escolha a área disponível para sua conta.</Notice><ButtonLink to="/app">Ir para minha área</ButtonLink></Page>
+  return <Page id="conteudo" tabIndex={-1} className={styles.access}><Heading level={1} size="lg">Acesso negado</Heading><Notice tone="alert" role="alert">Seu perfil não permite abrir esta área. Escolha a área disponível para sua conta.</Notice><div><ButtonLink to="/app">Ir para minha área</ButtonLink></div></Page>
 }
 
 export function SelectCondominiumPage() {
@@ -64,5 +64,5 @@ export function SelectCondominiumPage() {
       <Button type="submit" loading={pending} disabled={!selected}>Acessar condomínio</Button>
     </form></Card>
     <div className={styles.actions}>{snapshot.identity.condominio && <Link to="/app">Voltar à minha área</Link>}<Button variant="secondary" onClick={() => client.logout()}>Sair da conta</Button></div>
-  </Page></>
+  </Page><PublicFooter /></>
 }

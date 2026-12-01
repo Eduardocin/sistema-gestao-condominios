@@ -10,9 +10,13 @@
     background-color var(--transition-fast);
 }
 
-.upload:hover {
+.upload:hover:not(:has(.input:disabled)) {
   border-color: var(--color-primary);
   background: var(--color-surface);
+}
+
+.upload:has(.input:disabled) {
+  opacity: 0.6;
 }
 
 .upload:has(.input:focus-visible) {
@@ -28,6 +32,10 @@
   height: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+.input:disabled {
+  cursor: not-allowed;
 }
 
 .text {

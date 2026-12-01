@@ -32,6 +32,7 @@ const condoTime = new Intl.DateTimeFormat('sv-SE', {
   day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
+  hourCycle: 'h23',
 })
 
 function dateKey(date: Date) {
@@ -130,7 +131,8 @@ function AreaSchedule({ area, unit, api }: UnitProps & { area: CommonArea }) {
   return (
     <>
       <Text tone="secondary">
-        Capacidade de {area.capacidade} pessoas · {area.abre_as} às {area.fecha_as}
+        Capacidade de {area.capacidade} {area.capacidade === 1 ? 'pessoa' : 'pessoas'} ·{' '}
+        {area.abre_as} às {area.fecha_as}
       </Text>
       <div className={styles.content}>
         <Heading level={2}>Escolha uma data</Heading>

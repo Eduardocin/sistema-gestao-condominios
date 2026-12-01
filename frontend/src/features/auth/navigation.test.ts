@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { homePath, condominiumNotice } from './navigation.ts'
+import { homePath, condominiumNotice, rejectedCondominiumPath } from './navigation.ts'
 import type { Identity } from './types.ts'
 
 const base: Identity = { usuario: { id: 'u', nome: 'Ana Exemplo', email: 'ana@example.com' }, condominio: null, unidades: [], administrador_plataforma: false }
@@ -29,4 +29,20 @@ test('mensagens de acesso distinguem análise, rejeição, desativação e falta
   assert.match(condominiumNotice('rejeitado').title, /rejeitado/)
   assert.match(condominiumNotice('desativado').title, /desativado/)
   assert.match(condominiumNotice(undefined).message, /vínculo/)
+})
+
+test('administração com condomínio rejeitado recebe caminho para editar e reenviar', () => {
+  assert.equal(
+    rejectedCondominiumPath({ ...base, condominio: { ...condominium, perfil: 'administracao', status: 'rejeitado' } }),
+    '/app/administracao/condominio',
+  )
+  assert.equal(
+    rejectedCondominiumPath({ ...base, condominio: { ...condominium, perfil: 'morador', status: 'rejeitado' } }),
+    null,
+  )
+  assert.equal(
+    rejectedCondominiumPath({ ...base, condominio: { ...condominium, perfil: 'administracao', status: 'pendente' } }),
+    null,
+  )
+  assert.equal(rejectedCondominiumPath(base), null)
 })

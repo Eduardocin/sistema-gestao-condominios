@@ -323,7 +323,10 @@ function VisitorList({ unit }: { unit: Unit }) {
         isOpen={dialog !== null}
         title={dialog ? titles[dialog.view] : ''}
         onClose={() => {
-          if (!saving) setDialog(null)
+          if (!saving) {
+            setDialog(null)
+            setActionError('')
+          }
         }}
       >
         {dialog?.view === 'loading' && <Text role="status">Carregando cadastro…</Text>}

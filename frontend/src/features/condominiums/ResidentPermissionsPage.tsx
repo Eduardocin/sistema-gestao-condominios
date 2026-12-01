@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Button, Card, Heading, Modal, Notice, Select, Text } from '../../components'
+import { Button, Card, CheckField, Heading, Modal, Notice, Select, Text } from '../../components'
 import { useAuth } from '../auth/context'
 import {
   desvinculacaoErrorMessage,
@@ -70,7 +70,9 @@ function Permissions() {
         desvinculacaoPath(unit.id, resident.id),
         {},
       )
-      setSuccess(desvinculacaoSuccessMessage(resident.nome, data.chave_revogada))
+      const message = desvinculacaoSuccessMessage(resident.nome, data.chave_revogada)
+      setSuccess(message)
+      saveFlash(FLASH, message)
       setTarget(null)
       setRevision((value) => value + 1)
       await client.restore()
@@ -146,31 +148,30 @@ function Permissions() {
                 {resident.eu ? ' (você)' : ''}
               </Heading>
               {Object.entries(labels).map(([key, label]) => (
-                <label key={key}>
-                  <input
-                    type="checkbox"
-                    checked={resident.permissoes[key] ?? false}
-                    disabled={busy}
-                    onChange={(event) =>
-                      setResidents((items) =>
-                        items.map((item) =>
-                          item.id === resident.id
-                            ? {
-                                ...item,
-                                permissoes: { ...item.permissoes, [key]: event.target.checked },
-                              }
-                            : item,
-                        ),
-                      )
-                    }
-                  />{' '}
+                <CheckField
+                  key={key}
+                  checked={resident.permissoes[key] ?? false}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setResidents((items) =>
+                      items.map((item) =>
+                        item.id === resident.id
+                          ? {
+                              ...item,
+                              permissoes: { ...item.permissoes, [key]: event.target.checked },
+                            }
+                          : item,
+                      ),
+                    )
+                  }
+                >
                   {label}
-                </label>
+                </CheckField>
               ))}
-              <div>
+              <div className={styles.actions}>
                 <Button disabled={busy} onClick={() => void save(resident)}>
                   Salvar permissões
-                </Button>{' '}
+                </Button>
                 {!resident.eu && (
                   <Button variant="alert" disabled={busy} onClick={() => setTarget(resident)}>
                     Desvincular
@@ -186,17 +187,19 @@ function Permissions() {
         onClose={() => !busy && setTarget(null)}
         title="Desvincular morador"
       >
-        <Text>
-          {target?.nome} perderá o acesso a {unit?.identificacao}. O histórico é preservado e a
-          chave de acesso atual da unidade será revogada.
-        </Text>
-        <div>
-          <Button variant="secondary" disabled={busy} onClick={() => setTarget(null)}>
-            Cancelar
-          </Button>{' '}
-          <Button variant="alert" disabled={busy} onClick={() => target && void unlink(target)}>
-            Confirmar desvinculação
-          </Button>
+        <div className={styles.content}>
+          <Text>
+            {target?.nome} perderá o acesso a {unit?.identificacao}. O histórico é preservado e a
+            chave de acesso atual da unidade será revogada.
+          </Text>
+          <div className={styles.actions}>
+            <Button variant="secondary" disabled={busy} onClick={() => setTarget(null)}>
+              Cancelar
+            </Button>
+            <Button variant="alert" disabled={busy} onClick={() => target && void unlink(target)}>
+              Confirmar desvinculação
+            </Button>
+          </div>
         </div>
       </Modal>
     </section>

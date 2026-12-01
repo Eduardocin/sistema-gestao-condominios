@@ -18,6 +18,7 @@ import { FormField } from '../../components/FormField'
 import fieldStyles from '../../components/FormField.module.css'
 import { useAuth } from '../auth/context'
 import { AccessDenied } from '../auth/SessionPages'
+import { clampedPage } from '../admin-areas/admin-errors'
 import { createAdminOccurrencesClient } from './admin-occurrences-api'
 import type {
   AdminOccurrencesClient,
@@ -123,6 +124,7 @@ function OccurrencesContent() {
   )
   const data = list.result?.data
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1
+  if (data && page > pages) setPage(clampedPage(page, data.total, data.page_size))
   const responsibles: Responsibles = {
     list: people.result?.data,
     error: people.result?.error,
@@ -137,6 +139,7 @@ function OccurrencesContent() {
       return
     }
     setFilterError('')
+    setSelectedId(null)
     setApplied(draft)
     setPage(1)
   }
@@ -145,6 +148,7 @@ function OccurrencesContent() {
     setDraft(DEFAULT_FILTERS)
     setApplied(DEFAULT_FILTERS)
     setFilterError('')
+    setSelectedId(null)
     setPage(1)
   }
 
@@ -246,7 +250,10 @@ function OccurrencesContent() {
                   size="sm"
                   variant="secondary"
                   disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  onClick={() => {
+                    setSelectedId(null)
+                    setPage(page - 1)
+                  }}
                 >
                   Anterior
                 </Button>
@@ -254,7 +261,10 @@ function OccurrencesContent() {
                   size="sm"
                   variant="secondary"
                   disabled={page >= pages}
-                  onClick={() => setPage(page + 1)}
+                  onClick={() => {
+                    setSelectedId(null)
+                    setPage(page + 1)
+                  }}
                 >
                   Próxima
                 </Button>
@@ -475,10 +485,10 @@ function OccurrenceDetail({
               .join(' ')}
             onChange={(event) => setReply(event.target.value)}
           />
+          <Text id={counterId} size="sm" tone="secondary" className={styles.counter}>
+            {reply.length}/{TEXT_MAX} caracteres
+          </Text>
         </FormField>
-        <Text id={counterId} size="sm" tone="secondary" className={styles.counter}>
-          {reply.length}/{TEXT_MAX} caracteres
-        </Text>
         <ResponsibleSelect
           label="Responsável pela resposta"
           responsibles={responsibles}
@@ -692,10 +702,10 @@ function ResolveForm({
             .join(' ')}
           onChange={(event) => setText(event.target.value)}
         />
+        <Text id={counterId} size="sm" tone="secondary" className={styles.counter}>
+          {text.length}/{TEXT_MAX} caracteres
+        </Text>
       </FormField>
-      <Text id={counterId} size="sm" tone="secondary" className={styles.counter}>
-        {text.length}/{TEXT_MAX} caracteres
-      </Text>
       <ResponsibleSelect
         label="Responsável pela resolução"
         responsibles={responsibles}

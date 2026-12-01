@@ -2,6 +2,7 @@
 .access > div > span { margin-bottom: var(--space-4); }
 .form { display: grid; gap: var(--space-4); margin-top: var(--space-5); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .link { margin-top: var(--space-5); }
 .content { display: grid; gap: var(--space-5); overflow-wrap: anywhere; }
 .modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); }

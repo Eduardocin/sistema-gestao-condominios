@@ -237,19 +237,19 @@ export function CondominiumSettingsPage() {
         () => api.createBlock({ nome: newBlock, responsavel_id: responsibleId }),
         'Bloco adicionado.',
       )
-    if (kind === 'floor' && blockId)
+    if (kind === 'floor' && validBlockId)
       saved = await perform(
         () =>
-          api.createFloor(blockId, {
+          api.createFloor(validBlockId, {
             nome: newFloor,
             ordem: newFloorOrder,
             responsavel_id: responsibleId,
           }),
         'Andar adicionado.',
       )
-    if (kind === 'unit' && floorId)
+    if (kind === 'unit' && validFloorId)
       saved = await perform(
-        () => api.createUnit(floorId, { identificacao: newUnit, responsavel_id: responsibleId }),
+        () => api.createUnit(validFloorId, { identificacao: newUnit, responsavel_id: responsibleId }),
         'Unidade adicionada.',
       )
     if (!saved) return
@@ -260,13 +260,19 @@ export function CondominiumSettingsPage() {
   }
 
   const blocks = structure?.blocos ?? []
-  const floors = blocks.flatMap((block) =>
-    block.andares.map((floor) => ({ ...floor, blocoNome: block.nome })),
+  const activeBlocks = blocks.filter((block) => block.ativo)
+  const floors = activeBlocks.flatMap((block) =>
+    block.andares
+      .filter((floor) => floor.ativo)
+      .map((floor) => ({ ...floor, blocoNome: block.nome })),
   )
+  const validBlockId = activeBlocks.some((block) => block.id === blockId) ? blockId : ''
+  const validFloorId = floors.some((floor) => floor.id === floorId) ? floorId : ''
   const newFloorOrder =
     Math.max(
       -1,
-      ...(blocks.find((block) => block.id === blockId)?.andares.map((floor) => floor.ordem) ?? []),
+      ...(activeBlocks.find((block) => block.id === validBlockId)?.andares.map((floor) => floor.ordem) ??
+        []),
     ) + 1
   const workspaceName = identity.condominio?.nome ?? 'Condomínio'
 
@@ -289,7 +295,7 @@ export function CondominiumSettingsPage() {
         ),
       }}
     >
-      <main className={styles.content}>
+      <div className={styles.content}>
         <Heading level={1}>Condomínio e estrutura</Heading>
         <Text tone="secondary">
           Edite os dados e mantenha blocos, andares e unidades. Os registros desativados permanecem
@@ -508,6 +514,7 @@ export function CondominiumSettingsPage() {
                 <Input
                   label="Novo bloco"
                   value={newBlock}
+                  maxLength={50}
                   onChange={(event) => {
                     setNewBlock(event.target.value)
                     markStructureDraft('new-block', Boolean(event.target.value.trim()))
@@ -515,15 +522,16 @@ export function CondominiumSettingsPage() {
                   required
                   disabled={busy}
                 />
-                <Button type="submit" loading={busy}>
+                <Button type="submit" loading={busy} disabled={!responsibleId}>
                   Adicionar bloco
                 </Button>
               </form>
               <form className={styles.row} onSubmit={(event) => void addStructure('floor', event)}>
                 <Select
                   label="Bloco do novo andar"
-                  value={blockId}
-                  options={blocks.map((block) => ({ value: block.id, label: block.nome }))}
+                  value={validBlockId}
+                  disabled={busy || !activeBlocks.length}
+                  options={activeBlocks.map((block) => ({ value: block.id, label: block.nome }))}
                   onChange={(event) => setBlockId(event.target.value)}
                 />
                 <Input
@@ -536,14 +544,15 @@ export function CondominiumSettingsPage() {
                   required
                   disabled={busy}
                 />
-                <Button type="submit" loading={busy} disabled={!blockId}>
+                <Button type="submit" loading={busy} disabled={!validBlockId || !responsibleId}>
                   Adicionar andar
                 </Button>
               </form>
               <form className={styles.row} onSubmit={(event) => void addStructure('unit', event)}>
                 <Select
                   label="Andar da nova unidade"
-                  value={floorId}
+                  value={validFloorId}
+                  disabled={busy || !floors.length}
                   options={floors.map((floor) => ({
                     value: floor.id,
                     label: `${floor.blocoNome} · ${floor.nome}`,
@@ -560,14 +569,14 @@ export function CondominiumSettingsPage() {
                   required
                   disabled={busy}
                 />
-                <Button type="submit" loading={busy} disabled={!floorId}>
+                <Button type="submit" loading={busy} disabled={!validFloorId || !responsibleId}>
                   Adicionar unidade
                 </Button>
               </form>
             </Card>
           </>
         )}
-      </main>
+      </div>
     </OperationsLayout>
   )
 }

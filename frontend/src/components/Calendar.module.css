@@ -33,8 +33,13 @@
   cursor: pointer;
 }
 
-.nav:hover {
+.nav:hover:not(:disabled) {
   background: var(--color-primary-soft);
+}
+
+.nav:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .grid {

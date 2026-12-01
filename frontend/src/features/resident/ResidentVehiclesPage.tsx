@@ -296,6 +296,7 @@ function UnitVehicles({ unit, api }: { unit: Unit; api: VehiclesApi }) {
                 initial={emptyFields}
                 pending={pending}
                 error={actionError}
+                onClearError={() => setActionError(null)}
                 submitLabel="Cadastrar veículo"
                 onCancel={closeAction}
                 onSubmit={(values) =>
@@ -309,6 +310,7 @@ function UnitVehicles({ unit, api }: { unit: Unit; api: VehiclesApi }) {
                 id={action.vehicle.id}
                 pending={pending}
                 error={actionError}
+                onClearError={() => setActionError(null)}
                 onStale={() => load(query.search, query.page)}
                 onCancel={closeAction}
                 onSubmit={(values) =>
@@ -355,6 +357,7 @@ function UnitVehicles({ unit, api }: { unit: Unit; api: VehiclesApi }) {
 interface VehicleFormProps {
   pending: boolean
   error: string | null
+  onClearError: () => void
   onSubmit: (values: VehicleFields) => void
   onCancel: () => void
 }
@@ -420,6 +423,7 @@ function VehicleForm({
   initial,
   pending,
   error,
+  onClearError,
   submitLabel,
   onSubmit,
   onCancel,
@@ -429,6 +433,7 @@ function VehicleForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    onClearError()
     const prepared = prepareVehicle(values)
     if (prepared.errors) {
       setErrors(prepared.errors)

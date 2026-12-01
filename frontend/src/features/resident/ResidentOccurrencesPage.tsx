@@ -168,15 +168,23 @@ function OccurrenceForm({
   const descriptionId = useId()
 
   function choose(files: File[]) {
-    setPhotos(files)
     uploaded.current.clear()
-    setPhotoError(
+    const invalid =
       files.length > 5
         ? 'Selecione até cinco fotos.'
-        : files.some((photo) => !supportedPhotos.includes(photo.type) || photo.size > maxBytes)
+        : files.some(
+              (photo) =>
+                !supportedPhotos.includes(photo.type) || photo.size === 0 || photo.size > maxBytes,
+            )
           ? 'Use fotos JPG, PNG ou WebP de até 5 MB cada.'
-          : '',
-    )
+          : ''
+    setPhotoError(invalid)
+    if (invalid) {
+      setPhotos([])
+      setUploadKey((k) => k + 1)
+      return
+    }
+    setPhotos(files)
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -433,6 +441,8 @@ function Attachment({
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('URL inválida')
       const link = document.createElement('a')
       link.href = url.href
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
       link.referrerPolicy = 'no-referrer'
       link.click()
       setState('idle')

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import axios from 'axios'
 import { Link } from 'react-router'
 import {
   Badge,
@@ -20,7 +19,13 @@ import {
 } from '../../components'
 import { AccessDenied } from '../auth/SessionPages'
 import { useAuth } from '../auth/context'
-import { createEncomendasClient } from './encomendas-api'
+import {
+  createEncomendasClient,
+  deliveryLookupError,
+  isStalePackageError,
+  packageActionError,
+  packageApiError,
+} from './encomendas-api'
 import type {
   PackageRecord,
   PackageStatus,
@@ -49,34 +54,6 @@ function formatDate(value: string) {
     timeStyle: 'short',
     timeZone: 'America/Sao_Paulo',
   }).format(new Date(value))
-}
-
-/** Registro que mudou ou sumiu enquanto a tela estava aberta: a lista precisa ser recarregada. */
-function isStale(error: unknown) {
-  return axios.isAxiosError(error) && [404, 409].includes(error.response?.status ?? 0)
-}
-
-/** Erro de uma ação; quando o registro estava desatualizado, avisa que a lista foi recarregada. */
-function actionFailure(error: unknown) {
-  const message = apiError(error)
-  return isStale(error) ? `${message} A lista foi atualizada.` : message
-}
-
-function apiError(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    if (error.response?.status === 404)
-      return 'Este registro não está mais disponível neste condomínio.'
-    if (error.response?.status === 409)
-      return 'A situação da encomenda mudou. Confira e tente novamente.'
-    if (error.response?.status === 413 || error.response?.status === 422)
-      return 'Confira os dados e a foto. Use uma imagem JPG, PNG ou WebP de até 5 MB.'
-    if (error.response?.status === 503)
-      return 'O armazenamento de fotos está indisponível. Seus dados continuam no formulário; tente novamente.'
-    if (error.response?.status === 403) return 'Seu perfil não tem permissão para esta operação.'
-    if (error.response?.status === 429)
-      return 'Muitas tentativas. Aguarde um pouco e tente novamente.'
-  }
-  return 'Não foi possível concluir a operação. Verifique a conexão e tente novamente.'
 }
 
 export function PackagesWorkspacePage() {
@@ -117,10 +94,12 @@ function PackagesWorkspace({ name }: { name: string }) {
   const [lookupsLoading, setLookupsLoading] = useState(true)
   const [lookupRevision, setLookupRevision] = useState(0)
   const [residentsRevision, setResidentsRevision] = useState(0)
-  const [lookupError, setLookupError] = useState<string | null>(null)
+  const [unitsError, setUnitsError] = useState<string | null>(null)
+  const [employeesError, setEmployeesError] = useState<string | null>(null)
   const [unitsLoadFailed, setUnitsLoadFailed] = useState(false)
   const [residentsError, setResidentsError] = useState<string | null>(null)
-  const optionsError = lookupError ?? residentsError
+  const registrationOptionsError = unitsError ?? employeesError ?? residentsError
+  const deliveryOptionsError = deliveryLookupError(unitsError, employeesError, residentsError)
   const [unitId, setUnitId] = useState('')
   const [residentId, setResidentId] = useState('')
   const [employeeId, setEmployeeId] = useState('')
@@ -144,7 +123,7 @@ function PackagesWorkspace({ name }: { name: string }) {
         setLoadError(null)
       })
       .catch((error: unknown) => {
-        if (current) setLoadError(apiError(error))
+        if (current) setLoadError(packageApiError(error))
       })
       .finally(() => {
         if (current) setLoading(false)
@@ -161,10 +140,10 @@ function PackagesWorkspace({ name }: { name: string }) {
       if (unitResult.status === 'fulfilled') setUnits(unitResult.value)
       if (employeeResult.status === 'fulfilled') setEmployees(employeeResult.value)
       setUnitsLoadFailed(unitResult.status === 'rejected')
-      const failedLookup = [unitResult, employeeResult].find(
-        (result) => result.status === 'rejected',
+      setUnitsError(unitResult.status === 'rejected' ? packageApiError(unitResult.reason) : null)
+      setEmployeesError(
+        employeeResult.status === 'rejected' ? packageApiError(employeeResult.reason) : null,
       )
-      setLookupError(failedLookup ? apiError(failedLookup.reason) : null)
       setLookupsLoading(false)
     })
     return () => {
@@ -187,7 +166,7 @@ function PackagesWorkspace({ name }: { name: string }) {
         if (current) setResidents(result)
       })
       .catch((error: unknown) => {
-        if (current) setResidentsError(apiError(error))
+        if (current) setResidentsError(packageApiError(error))
       })
       .finally(() => {
         if (current) setResidentsLoading(false)
@@ -246,6 +225,7 @@ function PackagesWorkspace({ name }: { name: string }) {
   function closeRegister() {
     if (pending) return
     setRegisterOpen(false)
+    setActionError(null)
     setResidentsError(null)
     setResidents([])
     setResidentsLoading(false)
@@ -260,7 +240,8 @@ function PackagesWorkspace({ name }: { name: string }) {
   }
 
   function retryLookups() {
-    setLookupError(null)
+    setUnitsError(null)
+    setEmployeesError(null)
     setUnitsLoadFailed(false)
     setResidentsError(null)
     setLookupsLoading(true)
@@ -274,6 +255,7 @@ function PackagesWorkspace({ name }: { name: string }) {
   function openDetails(item: PackageRecord) {
     setActionError(null)
     setSuccess(null)
+    setPhotoRecord(null)
     setDeliveryReceiver('')
     setDeliveryEmployee('')
     setDeliveryChecked(false)
@@ -286,6 +268,8 @@ function PackagesWorkspace({ name }: { name: string }) {
   function closeDetails() {
     if (pending) return
     setSelected(null)
+    setPhotoRecord(null)
+    setActionError(null)
     setResidents([])
     setResidentsLoading(false)
     setResidentsError(null)
@@ -300,6 +284,7 @@ function PackagesWorkspace({ name }: { name: string }) {
     }
     if (
       !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size === 0 ||
       file.size > 5 * 1024 * 1024
     ) {
       setPhoto(null)
@@ -314,6 +299,10 @@ function PackagesWorkspace({ name }: { name: string }) {
     event.preventDefault()
     setActionError(null)
     setSuccess(null)
+    if (!description.trim()) {
+      setActionError('Informe a descrição da encomenda.')
+      return
+    }
     if (!photo) {
       setPhotoError('Anexe uma foto para registrar o recebimento.')
       return
@@ -340,8 +329,9 @@ function PackagesWorkspace({ name }: { name: string }) {
       setPage(1)
       reload()
     } catch (error) {
-      setActionError(actionFailure(error))
-      if (isStale(error)) reload()
+      const stale = isStalePackageError(error)
+      setActionError(packageActionError(error, stale))
+      if (stale) reload()
     } finally {
       setPending(false)
     }
@@ -369,8 +359,9 @@ function PackagesWorkspace({ name }: { name: string }) {
       setSuccess('Entrega registrada. A confirmação ficará pendente para o morador que recebeu.')
       reload()
     } catch (error) {
-      setActionError(actionFailure(error))
-      if (isStale(error)) reload()
+      const stale = isStalePackageError(error)
+      setActionError(packageActionError(error, stale))
+      if (stale) reload()
     } finally {
       setPending(false)
     }
@@ -449,7 +440,7 @@ function PackagesWorkspace({ name }: { name: string }) {
             {success}
           </Notice>
         )}
-        {actionError && !selected && (
+        {actionError && !registerOpen && !selected && (
           <Notice tone="alert" role="alert">
             {actionError}
           </Notice>
@@ -601,9 +592,9 @@ function PackagesWorkspace({ name }: { name: string }) {
           <Text tone="secondary">
             Informe a unidade e o destinatário. A foto é armazenada de forma protegida.
           </Text>
-          {optionsError && (
+          {registrationOptionsError && (
             <Notice tone="alert" role="alert">
-              {optionsError}
+              {registrationOptionsError}
               <div className={styles.retry}>
                 <Button
                   variant="secondary"
@@ -628,7 +619,7 @@ function PackagesWorkspace({ name }: { name: string }) {
                 options={unitOptions}
                 disabled={pending}
                 hint={
-                  !units.length && !lookupsLoading && !lookupError
+                  !units.length && !lookupsLoading && !unitsError
                     ? 'Nenhuma unidade ativa foi encontrada.'
                     : undefined
                 }
@@ -679,7 +670,7 @@ function PackagesWorkspace({ name }: { name: string }) {
                 disabled={pending}
                 hint={!employees.length ? 'Nenhum funcionário ativo foi encontrado.' : undefined}
               />
-              <div>
+              <div className={styles.photoGroup}>
                 <Text as="div" size="sm">
                   <strong>Foto da encomenda</strong> <Badge variant="warning">Obrigatória</Badge>
                 </Text>
@@ -713,7 +704,10 @@ function PackagesWorkspace({ name }: { name: string }) {
               type="submit"
               loading={pending}
               disabled={
-                lookupsLoading || !!optionsError || residents.length === 0 || employees.length === 0
+                lookupsLoading ||
+                !!registrationOptionsError ||
+                residents.length === 0 ||
+                employees.length === 0
               }
             >
               Salvar recebimento
@@ -791,9 +785,9 @@ function PackagesWorkspace({ name }: { name: string }) {
                   void submitDelivery(event)
                 }}
               >
-                {optionsError && (
+                {deliveryOptionsError && (
                   <Notice tone="alert" role="alert">
-                    {optionsError}
+                    {deliveryOptionsError}
                     <div className={styles.retry}>
                       <Button
                         variant="secondary"
@@ -849,7 +843,10 @@ function PackagesWorkspace({ name }: { name: string }) {
                     type="submit"
                     loading={pending}
                     disabled={
-                      !deliveryReceiver || !deliveryEmployee || lookupsLoading || !!optionsError
+                      !deliveryReceiver ||
+                      !deliveryEmployee ||
+                      lookupsLoading ||
+                      !!deliveryOptionsError
                     }
                   >
                     Registrar entrega

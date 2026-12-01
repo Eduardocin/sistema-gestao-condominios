@@ -57,9 +57,13 @@
   min-width: 0;
 }
 
+.filters > div,
+.filters > button {
+  margin-bottom: 0;
+}
+
 .filters > button {
   flex: 0 0 auto;
-  margin-bottom: var(--space-4);
 }
 
 .heading:focus {
@@ -115,8 +119,8 @@
 }
 
 .counter {
-  margin-top: calc(-1 * var(--space-3));
-  margin-bottom: var(--space-3);
+  margin-top: var(--space-1);
+  margin-bottom: 0;
   text-align: end;
 }
 

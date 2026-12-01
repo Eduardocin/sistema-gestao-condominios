@@ -14,7 +14,7 @@ import {
 } from '../../components'
 import { useAuth } from '../auth/context'
 import { ResidentWorkspace } from '../resident/ResidentWorkspace'
-import { createEncomendasClient } from './encomendas-api'
+import { createEncomendasClient, isStalePackageError } from './encomendas-api'
 import type { PackageRecord, PackageStatus } from './encomendas-api'
 import styles from './PackagesWorkspacePage.module.css'
 
@@ -38,13 +38,9 @@ function formatDate(value: string) {
   }).format(new Date(value))
 }
 
-function isStale(error: unknown) {
-  return axios.isAxiosError(error) && [404, 409].includes(error.response?.status ?? 0)
-}
-
 function actionFailure(error: unknown) {
   const message = failureMessage(error)
-  return isStale(error) ? `${message} A lista foi atualizada.` : message
+  return isStalePackageError(error) ? `${message} A lista foi atualizada.` : message
 }
 
 function failureMessage(error: unknown) {
@@ -151,10 +147,17 @@ function ResidentPackages() {
     } catch (error) {
       setActionError(actionFailure(error))
       // Encomenda que mudou ou sumiu: recarrega a lista sem depender de botão.
-      if (isStale(error)) reload()
+      if (isStalePackageError(error)) reload()
     } finally {
       setPending(false)
     }
+  }
+
+  function closeDetails() {
+    if (pending) return
+    setSelected(null)
+    setPhotoRecord(null)
+    setActionError(null)
   }
 
   const isLoading = loading || loadedUnit !== activeUnit
@@ -214,6 +217,7 @@ function ResidentPackages() {
             <Select
               label="Unidade"
               value={activeUnit}
+              disabled={pending || units.length <= 1}
               options={units.map((unit) => ({ value: unit.id, label: unit.identificacao }))}
               onChange={(event) => {
                 setUnitId(event.target.value)
@@ -296,9 +300,7 @@ function ResidentPackages() {
 
       <Modal
         isOpen={!!selected}
-        onClose={() => {
-          if (!pending) setSelected(null)
-        }}
+        onClose={closeDetails}
         title="Detalhes da encomenda"
       >
         {selected && (
@@ -375,7 +377,7 @@ function ResidentPackages() {
             )}
             {selected.pode_confirmar && (
               <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => setSelected(null)} disabled={pending}>
+                <Button variant="secondary" onClick={closeDetails} disabled={pending}>
                   Fechar
                 </Button>
                 <Button
@@ -390,7 +392,7 @@ function ResidentPackages() {
             )}
             {!selected.pode_confirmar && (
               <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => setSelected(null)}>
+                <Button variant="secondary" onClick={closeDetails}>
                   Fechar detalhes
                 </Button>
               </div>

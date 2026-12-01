@@ -19,7 +19,7 @@ import fieldStyles from '../../components/FormField.module.css'
 import { useAuth } from '../auth/context'
 import { createAdminAreasClient } from './admin-areas-api'
 import type { AdminAreasClient, AdminReservation, Responsible } from './admin-areas-api'
-import { adminErrorMessage, errorStatus, isConflict } from './admin-errors'
+import { adminErrorMessage, clampedPage, errorStatus, isConflict } from './admin-errors'
 import { AdminAreasShell } from './AdminAreasShell'
 import {
   EMPTY_FILTERS,
@@ -86,6 +86,7 @@ function ReservationsContent() {
   )
   const list = reservations.result?.data
   const pages = list ? Math.max(1, Math.ceil(list.total / list.page_size)) : 1
+  if (list && page > pages) setPage(clampedPage(page, list.total, list.page_size))
   const [areas, units] = options.result?.data ?? [[], []]
   const now = condoNow()
 
@@ -511,10 +512,10 @@ function CancelReservation({
             .join(' ')}
           onChange={(event) => setReason(event.target.value)}
         />
+        <Text id={counterId} size="sm" tone="secondary" className={styles.counter}>
+          {reason.length}/{REASON_MAX} caracteres
+        </Text>
       </FormField>
-      <Text id={counterId} size="sm" tone="secondary" className={styles.counter}>
-        {reason.length}/{REASON_MAX} caracteres
-      </Text>
       <Select
         label="Responsável pelo cancelamento"
         required

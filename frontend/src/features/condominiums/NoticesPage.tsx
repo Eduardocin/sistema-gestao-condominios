@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
+  Badge,
   Button,
   Card,
+  CheckField,
   Heading,
   Input,
   Notice,
@@ -11,6 +13,8 @@ import {
   Select,
   Text,
 } from '../../components'
+import { FormField } from '../../components/FormField'
+import fieldStyles from '../../components/FormField.module.css'
 import { useAuth } from '../auth/context'
 import { AccessDenied } from '../auth/SessionPages'
 import styles from '../resident/ResidentWorkspace.module.css'
@@ -44,6 +48,7 @@ export function NoticesPage() {
   const [busy, setBusy] = useState(false)
   const [responsible, setResponsible] = useState('')
   const [confirmId, setConfirmId] = useState('')
+  const textId = useId()
   const allowed =
     snapshot.identity?.condominio?.perfil === 'administracao' &&
     snapshot.identity.condominio.status === 'ativo'
@@ -59,8 +64,13 @@ export function NoticesPage() {
       client.http.get<Person[]>('/responsaveis-administracao', { signal: controller.signal }),
     ])
       .then(([notices, persons]) => {
+        const active = persons.data.filter((person) => person.ativo)
         setItems(notices.data)
-        setPeople(persons.data.filter((person) => person.ativo))
+        setPeople(active)
+        setResponsible((current) =>
+          active.some((person) => person.id === current) ? current : (active[0]?.id ?? ''),
+        )
+        setError('')
       })
       .catch(() => {
         if (!controller.signal.aborted) setError('Não foi possível carregar avisos e responsáveis.')
@@ -195,9 +205,10 @@ export function NoticesPage() {
                 defaultValue={edit?.titulo}
                 disabled={busy}
               />
-              <label>
-                Texto{' '}
+              <FormField id={textId} label="Texto" required>
                 <textarea
+                  id={textId}
+                  className={fieldStyles.control}
                   name="texto"
                   required
                   maxLength={2000}
@@ -205,7 +216,7 @@ export function NoticesPage() {
                   defaultValue={edit?.texto}
                   disabled={busy}
                 />
-              </label>
+              </FormField>
               <Input
                 label="Início"
                 name="inicio"
@@ -222,15 +233,13 @@ export function NoticesPage() {
                 defaultValue={edit ? localDate(edit.fim_em) : ''}
                 disabled={busy}
               />
-              <label>
-                <input
-                  type="checkbox"
-                  name="importante"
-                  defaultChecked={edit?.importante}
-                  disabled={busy}
-                />{' '}
+              <CheckField
+                name="importante"
+                defaultChecked={edit?.importante}
+                disabled={busy}
+              >
                 Aviso importante
-              </label>
+              </CheckField>
               <div className={styles.actions}>
                 <Button type="submit" loading={busy} disabled={!responsible}>
                   Salvar aviso
@@ -242,16 +251,33 @@ export function NoticesPage() {
             </form>
           )}
           {items?.items.length === 0 && <Text>Nenhum aviso encontrado.</Text>}
-          {items?.items.map((item) => (
-            <article key={item.id} className={styles.listItem}>
-              <Heading level={2} size="sm">
-                {item.titulo}
-              </Heading>
-              <Text>{item.texto}</Text>
-              <Text size="sm">
-                {item.situacao} · {new Date(item.inicio_em).toLocaleString('pt-BR')} até{' '}
-                {new Date(item.fim_em).toLocaleString('pt-BR')}
-              </Text>
+          {items?.items.map((item) => {
+            const situacaoLabel =
+              item.situacao === 'vigente'
+                ? 'Vigente'
+                : item.situacao === 'agendado'
+                  ? 'Agendado'
+                  : 'Encerrado'
+            const situacaoVariant =
+              item.situacao === 'vigente'
+                ? 'success'
+                : item.situacao === 'agendado'
+                  ? 'primary'
+                  : 'neutral'
+            return (
+              <article key={item.id} className={styles.listItem}>
+                <div className={styles.actions}>
+                  <Heading level={2} size="sm">
+                    {item.titulo}
+                  </Heading>
+                  <Badge variant={situacaoVariant}>{situacaoLabel}</Badge>
+                  {item.importante && <Badge variant="warning">Importante</Badge>}
+                </div>
+                <Text>{item.texto}</Text>
+                <Text size="sm" tone="secondary">
+                  {new Date(item.inicio_em).toLocaleString('pt-BR')} até{' '}
+                  {new Date(item.fim_em).toLocaleString('pt-BR')}
+                </Text>
               {(item.situacao === 'vigente' || item.situacao === 'agendado') && (
                 <div className={styles.actions}>
                   {!item.unidade && (
@@ -292,16 +318,23 @@ export function NoticesPage() {
                 </Notice>
               )}
             </article>
-          ))}
+            )
+          })}
           {items && items.total > items.page_size && (
             <div className={styles.pagination}>
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                Anterior
-              </Button>
-              <Text>Página {page}</Text>
               <Button
                 variant="secondary"
-                disabled={page * items.page_size >= items.total}
+                disabled={busy || page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Anterior
+              </Button>
+              <Text>
+                Página {page} de {Math.max(1, Math.ceil(items.total / items.page_size))}
+              </Text>
+              <Button
+                variant="secondary"
+                disabled={busy || page * items.page_size >= items.total}
                 onClick={() => setPage(page + 1)}
               >
                 Próxima

@@ -6,6 +6,7 @@ import {
   auditFilterError,
   auditValue,
   createAuditClient,
+  nextAuditQuery,
   noAuditFilters,
 } from './auditoria-api.ts'
 
@@ -84,4 +85,15 @@ test('formata valores de antes e depois', () => {
   assert.equal(auditValue('ativo'), 'ativo')
   assert.equal(auditValue(38), '38')
   assert.equal(auditValue({ a: 1 }), '{"a":1}')
+})
+
+test('limpar ou reaplicar filtros idênticos incrementa revision para não prender loading', () => {
+  const initial = { filters: noAuditFilters, revision: 0 }
+  const same = nextAuditQuery(initial, { ...noAuditFilters })
+  assert.equal(same.revision, 1)
+  assert.deepEqual(same.filters, noAuditFilters)
+
+  const changed = nextAuditQuery(same, { ...noAuditFilters, acao: 'condominio.' })
+  assert.equal(changed.revision, 2)
+  assert.equal(changed.filters.acao, 'condominio.')
 })

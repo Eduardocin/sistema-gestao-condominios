@@ -19,10 +19,11 @@ import {
   auditFilterError,
   auditValue,
   createAuditClient,
+  nextAuditQuery,
   noAuditFilters,
   profileLabels,
 } from './auditoria-api.ts'
-import type { AuditFilters, AuditRecord, AuditReference } from './auditoria-api.ts'
+import type { AuditFilters, AuditQueryState, AuditRecord, AuditReference } from './auditoria-api.ts'
 import { platformNavigation } from '../auth/area-navigation'
 import {
   auditActionLabel,
@@ -45,7 +46,7 @@ export function AuditPage() {
   const api = useMemo(() => createAuditClient(client.http), [client])
   const allowed = Boolean(snapshot.identity?.administrador_plataforma)
   const [draft, setDraft] = useState<AuditFilters>(noAuditFilters)
-  const [filters, setFilters] = useState<AuditFilters>(noAuditFilters)
+  const [query, setQuery] = useState<AuditQueryState>({ filters: noAuditFilters, revision: 0 })
   const [condominiums, setCondominiums] = useState<AuditReference[]>([])
   const [records, setRecords] = useState<AuditRecord[]>([])
   const [next, setNext] = useState<string | null>(null)
@@ -53,7 +54,6 @@ export function AuditPage() {
   const [more, setMore] = useState(false)
   const [error, setError] = useState('')
   const [filterError, setFilterError] = useState('')
-  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     if (!allowed) return
@@ -65,7 +65,7 @@ export function AuditPage() {
   useEffect(() => {
     if (!allowed) return
     const controller = new AbortController()
-    api.records(filters, null, controller.signal).then(
+    api.records(query.filters, null, controller.signal).then(
       (page) => {
         if (controller.signal.aborted) return
         setRecords(page.items)
@@ -82,7 +82,7 @@ export function AuditPage() {
       },
     )
     return () => controller.abort()
-  }, [api, allowed, filters, revision])
+  }, [api, allowed, query])
 
   if (!allowed) return <AccessDenied />
 
@@ -92,21 +92,21 @@ export function AuditPage() {
     setFilterError(problem)
     if (problem) return
     setLoading(true)
-    setFilters(draft)
+    setQuery((current) => nextAuditQuery(current, draft))
   }
 
   function clear() {
     setDraft(noAuditFilters)
     setFilterError('')
     setLoading(true)
-    setFilters(noAuditFilters)
+    setQuery((current) => nextAuditQuery(current, noAuditFilters))
   }
 
   async function loadMore() {
     if (!next || more) return
     setMore(true)
     try {
-      const page = await api.records(filters, next)
+      const page = await api.records(query.filters, next)
       setRecords((current) => [...current, ...page.items])
       setNext(page.next_cursor)
       setError('')
@@ -186,7 +186,10 @@ export function AuditPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => setRevision((value) => value + 1)}
+                onClick={() => {
+                  setLoading(true)
+                  setQuery((current) => nextAuditQuery(current, current.filters))
+                }}
               >
                 Tentar novamente
               </Button>

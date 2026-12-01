@@ -6,6 +6,7 @@ import {
   REASON_MESSAGES,
   RESPONSIBLE_NOT_FOUND,
   adminErrorMessage,
+  clampedPage,
   isConflict,
 } from './admin-errors.ts'
 
@@ -72,4 +73,11 @@ test('isConflict reconhece só o 409', () => {
   assert.equal(isConflict(apiError(409, { reason: 'reserva_ja_cancelada' })), true)
   assert.equal(isConflict(apiError(422)), false)
   assert.equal(isConflict(new Error('x')), false)
+})
+
+test('clampedPage reduz página quando total diminui após mutação', () => {
+  assert.equal(clampedPage(2, 20, 20), 1)
+  assert.equal(clampedPage(3, 0, 20), 1)
+  assert.equal(clampedPage(2, 21, 20), 2)
+  assert.equal(clampedPage(1, 0, 20), 1)
 })

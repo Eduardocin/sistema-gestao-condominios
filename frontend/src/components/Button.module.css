@@ -74,7 +74,8 @@
   cursor: not-allowed;
 }
 
-.loading {
+.loading,
+.button:disabled.loading {
   cursor: progress;
 }
 .loading::before {

@@ -4,7 +4,9 @@ import { AxiosError, AxiosHeaders } from 'axios'
 import { createSessionClient, sessionKey } from '../auth/session.ts'
 import {
   createResidentVehiclesClient,
+  isStaleVehicleError,
   prepareVehicle,
+  vehicleActionFailureMessage,
   vehicleFailureMessage,
 } from './resident-vehicles-api.ts'
 
@@ -151,4 +153,24 @@ test('distingue acesso bloqueado, placa duplicada e limite da unidade', () => {
   assert.match(vehicleFailureMessage(apiFailure(409, 'placa_ja_cadastrada_na_unidade')), /placa/i)
   assert.match(vehicleFailureMessage(apiFailure(409, 'limite_veiculos')), /5 veículos ativos/i)
   assert.match(vehicleFailureMessage(apiFailure(409, 'veiculo_removido')), /já foi removido/i)
+  assert.doesNotMatch(vehicleFailureMessage(apiFailure(404)), /atualize a lista/i)
+  assert.doesNotMatch(vehicleFailureMessage(apiFailure(409, 'veiculo_removido')), /atualize a lista/i)
+})
+
+test('identifica conflitos desatualizados e informa quando a lista foi atualizada', () => {
+  assert.equal(isStaleVehicleError(apiFailure(404)), true)
+  assert.equal(isStaleVehicleError(apiFailure(409, 'veiculo_removido')), true)
+  assert.equal(isStaleVehicleError(apiFailure(409, 'limite_veiculos')), true)
+  assert.equal(isStaleVehicleError(apiFailure(409, 'placa_ja_cadastrada_na_unidade')), false)
+  assert.equal(isStaleVehicleError(apiFailure(422)), false)
+
+  assert.match(vehicleActionFailureMessage(apiFailure(404)), /A lista foi atualizada/i)
+  assert.match(
+    vehicleActionFailureMessage(apiFailure(409, 'veiculo_removido')),
+    /já foi removido\. A lista foi atualizada/i,
+  )
+  assert.doesNotMatch(
+    vehicleActionFailureMessage(apiFailure(409, 'placa_ja_cadastrada_na_unidade')),
+    /atualizada/i,
+  )
 })

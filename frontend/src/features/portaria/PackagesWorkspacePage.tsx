@@ -59,9 +59,7 @@ function isStale(error: unknown) {
 /** Erro de uma ação; quando o registro estava desatualizado, avisa que a lista foi recarregada. */
 function actionFailure(error: unknown) {
   const message = apiError(error)
-  return axios.isAxiosError(error) && error.response?.status === 404
-    ? `${message} A lista foi atualizada.`
-    : message
+  return isStale(error) ? `${message} A lista foi atualizada.` : message
 }
 
 function apiError(error: unknown) {
@@ -69,7 +67,7 @@ function apiError(error: unknown) {
     if (error.response?.status === 404)
       return 'Este registro não está mais disponível neste condomínio.'
     if (error.response?.status === 409)
-      return 'A situação da encomenda mudou. A lista foi atualizada; confira e tente novamente.'
+      return 'A situação da encomenda mudou. Confira e tente novamente.'
     if (error.response?.status === 413 || error.response?.status === 422)
       return 'Confira os dados e a foto. Use uma imagem JPG, PNG ou WebP de até 5 MB.'
     if (error.response?.status === 503)

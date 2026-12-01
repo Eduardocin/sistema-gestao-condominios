@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button, Card, Heading, Input, Modal, Notice, Select, Table, Text } from '../../components'
 import { useAuth } from '../auth/context'
@@ -8,7 +8,9 @@ import styles from './ResidentWorkspace.module.css'
 import {
   VEHICLES_PER_UNIT,
   createResidentVehiclesClient,
+  isStaleVehicleError,
   prepareVehicle,
+  vehicleActionFailureMessage,
   vehicleFailureMessage,
 } from './resident-vehicles-api'
 import type { ResidentVehicle, VehicleFieldErrors, VehicleFields } from './resident-vehicles-api'
@@ -131,7 +133,8 @@ function UnitVehicles({ unit, api }: { unit: Unit; api: VehiclesApi }) {
       setAction(null)
       load(query.search, page)
     } catch (error) {
-      setActionError(vehicleFailureMessage(error))
+      setActionError(vehicleActionFailureMessage(error))
+      if (isStaleVehicleError(error)) load(query.search, query.page)
     } finally {
       setPending(false)
     }
@@ -306,6 +309,7 @@ function UnitVehicles({ unit, api }: { unit: Unit; api: VehiclesApi }) {
                 id={action.vehicle.id}
                 pending={pending}
                 error={actionError}
+                onStale={() => load(query.search, query.page)}
                 onCancel={closeAction}
                 onSubmit={(values) =>
                   void mutate(
@@ -358,12 +362,17 @@ interface VehicleFormProps {
 function VehicleEditForm({
   api,
   id,
+  onStale,
   ...formProps
-}: VehicleFormProps & { api: VehiclesApi; id: string }) {
+}: VehicleFormProps & { api: VehiclesApi; id: string; onStale: () => void }) {
   const [detail, setDetail] = useState<{ vehicle: ResidentVehicle } | { error: string } | null>(
     null,
   )
   const [revision, setRevision] = useState(0)
+  const onStaleRef = useRef(onStale)
+  useEffect(() => {
+    onStaleRef.current = onStale
+  }, [onStale])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -372,7 +381,9 @@ function VehicleEditForm({
         if (!abort.signal.aborted) setDetail({ vehicle })
       },
       (error: unknown) => {
-        if (!abort.signal.aborted) setDetail({ error: vehicleFailureMessage(error) })
+        if (abort.signal.aborted) return
+        setDetail({ error: vehicleActionFailureMessage(error) })
+        if (isStaleVehicleError(error)) onStaleRef.current()
       },
     )
     return () => abort.abort()

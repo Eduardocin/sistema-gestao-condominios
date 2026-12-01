@@ -38,12 +38,17 @@ function formatDate(value: string) {
   }).format(new Date(value))
 }
 
+function actionFailure(error: unknown) {
+  const message = failureMessage(error)
+  return isStalePackageError(error) ? `${message} A lista foi atualizada.` : message
+}
+
 function failureMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 404)
       return 'Esta encomenda não está mais disponível para sua conta.'
     if (error.response?.status === 409)
-      return 'A situação mudou. A lista foi atualizada; confira antes de tentar novamente.'
+      return 'A situação mudou. Confira antes de tentar novamente.'
     if (error.response?.status === 403) return 'Seu acesso não permite confirmar esta encomenda.'
     if (error.response?.status === 429)
       return 'Muitas tentativas. Aguarde um pouco e tente novamente.'
@@ -62,7 +67,9 @@ export function ResidentPackagesPage() {
 function ResidentPackages() {
   const { client, snapshot } = useAuth()
   const api = useMemo(() => createEncomendasClient(client.http), [client])
-  const units = (snapshot.identity?.unidades ?? []).filter((unit) => unit.abas?.includes('encomendas'))
+  const units = (snapshot.identity?.unidades ?? []).filter((unit) =>
+    unit.abas?.includes('encomendas'),
+  )
   const [unitId, setUnitId] = useState(() => units[0]?.id ?? '')
   const activeUnit = units.some((unit) => unit.id === unitId) ? unitId : (units[0]?.id ?? '')
   const [loadedUnit, setLoadedUnit] = useState('')
@@ -138,7 +145,8 @@ function ResidentPackages() {
       setSuccess('Retirada confirmada. Obrigado por atualizar o registro.')
       reload()
     } catch (error) {
-      setActionError(failureMessage(error))
+      setActionError(actionFailure(error))
+      // Encomenda que mudou ou sumiu: recarrega a lista sem depender de botão.
       if (isStalePackageError(error)) reload()
     } finally {
       setPending(false)

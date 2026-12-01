@@ -84,12 +84,25 @@ export function prepareVehicle(
   return Object.keys(errors).length > 0 ? { errors } : { data }
 }
 
+export function isStaleVehicleError(error: unknown) {
+  if (!isAxiosError<{ error?: { reason?: string } }>(error)) return false
+  const { status, data } = error.response ?? {}
+  if (status === 404) return true
+  if (status === 409) return data?.error?.reason !== 'placa_ja_cadastrada_na_unidade'
+  return false
+}
+
+export function vehicleActionFailureMessage(error: unknown) {
+  const message = vehicleFailureMessage(error)
+  return isStaleVehicleError(error) ? `${message} A lista foi atualizada.` : message
+}
+
 export function vehicleFailureMessage(error: unknown) {
   if (isAxiosError<{ error?: { reason?: string } }>(error)) {
     const { status, data } = error.response ?? {}
     if (status === 403) return 'Seu acesso a veículos está bloqueado nesta unidade.'
     if (status === 404)
-      return 'O registro não está mais disponível. Confira o vínculo da unidade ou atualize a lista.'
+      return 'O registro não está mais disponível. Confira o vínculo da unidade.'
     if (status === 422) return 'Confira os dados informados e tente novamente.'
     if (status === 429) return 'Muitas tentativas. Aguarde um pouco e tente novamente.'
     if (status === 409) {
@@ -99,9 +112,9 @@ export function vehicleFailureMessage(error: unknown) {
         case 'limite_veiculos':
           return `Esta unidade já tem ${VEHICLES_PER_UNIT} veículos ativos.`
         case 'veiculo_removido':
-          return 'Este veículo já foi removido. Atualize a lista.'
+          return 'Este veículo já foi removido.'
         default:
-          return 'O cadastro mudou. Atualize a lista e tente novamente.'
+          return 'O cadastro mudou. Confira e tente novamente.'
       }
     }
   }

@@ -145,6 +145,13 @@ function ResidentPackages() {
     }
   }
 
+  function closeDetails() {
+    if (pending) return
+    setSelected(null)
+    setPhotoRecord(null)
+    setActionError(null)
+  }
+
   const isLoading = loading || loadedUnit !== activeUnit
   const selectedPhotoUrl =
     selected && photoRecord?.fileId === selected.foto_arquivo_id ? photoRecord.url : null
@@ -285,13 +292,7 @@ function ResidentPackages() {
 
       <Modal
         isOpen={!!selected}
-        onClose={() => {
-          if (!pending) {
-            setSelected(null)
-            setPhotoRecord(null)
-            setActionError(null)
-          }
-        }}
+        onClose={closeDetails}
         title="Detalhes da encomenda"
       >
         {selected && (
@@ -368,7 +369,7 @@ function ResidentPackages() {
             )}
             {selected.pode_confirmar && (
               <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => setSelected(null)} disabled={pending}>
+                <Button variant="secondary" onClick={closeDetails} disabled={pending}>
                   Fechar
                 </Button>
                 <Button
@@ -383,7 +384,7 @@ function ResidentPackages() {
             )}
             {!selected.pode_confirmar && (
               <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => setSelected(null)}>
+                <Button variant="secondary" onClick={closeDetails}>
                   Fechar detalhes
                 </Button>
               </div>

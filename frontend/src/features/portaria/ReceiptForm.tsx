@@ -28,7 +28,11 @@ export function ReceiptForm({ onSave, onCancel }: { onSave: (parcel: Parcel) => 
     setPhotoError('')
     setReading(false)
     if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size === 0 ||
+      file.size > 5 * 1024 * 1024
+    ) {
       event.target.value = ''
       setPhotoError('Selecione uma imagem JPG, PNG ou WebP de até 5 MB. Os outros campos foram mantidos.')
       return

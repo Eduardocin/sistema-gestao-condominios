@@ -14,6 +14,7 @@ import {
 } from '../../components'
 import { useAuth } from './context'
 import { homePath } from './navigation'
+import { isValidDocumentDigits, isValidPhoneDigits } from './registration'
 import { SessionStatus } from './SessionPages'
 import styles from './Auth.module.css'
 
@@ -32,6 +33,15 @@ export function RegistrationPage({ profile }: { profile: 'morador' | 'administra
     const form = event.currentTarget
     const values = new FormData(form)
     const value = (name: string) => String(values.get(name) ?? '')
+    const nome = value('nome').trim()
+    if (nome.length < 3) {
+      setError(
+        administration
+          ? 'Informe o nome ou razão social com pelo menos 3 caracteres.'
+          : 'Informe seu nome completo.',
+      )
+      return
+    }
     if (value('senha') !== value('confirmacao')) {
       setError('As senhas devem ser iguais.')
       return
@@ -41,12 +51,12 @@ export function RegistrationPage({ profile }: { profile: 'morador' | 'administra
       return
     }
     const phoneDigits = value('telefone').replace(/\D/g, '')
-    if (!/^[0-9]{10,11}$/.test(phoneDigits)) {
+    if (!isValidPhoneDigits(phoneDigits)) {
       setError('Informe um telefone válido com DDD (10 ou 11 números).')
       return
     }
     const docDigits = value('documento').replace(/\D/g, '')
-    if (administration && !/^[0-9]{11}|[0-9]{14}$/.test(docDigits)) {
+    if (administration && !isValidDocumentDigits(docDigits)) {
       setError('Informe um CPF (11 números) ou CNPJ (14 números) válido.')
       return
     }
@@ -54,7 +64,7 @@ export function RegistrationPage({ profile }: { profile: 'morador' | 'administra
     setError(null)
     try {
       await client.register(profile, {
-        nome: value('nome').trim(),
+        nome,
         email: value('email').trim().toLowerCase(),
         telefone: phoneDigits,
         senha: value('senha'),

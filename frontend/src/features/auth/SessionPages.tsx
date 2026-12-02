@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
-import { Button, ButtonLink, Card, Heading, Notice, Page, PublicFooter, PublicHeader, Select, Text } from '../../components'
+import { Badge, Button, ButtonLink, Card, Heading, Notice, Page, PublicFooter, PublicHeader, Text } from '../../components'
+import { cx } from '../../utils/cx'
 import { useAuth } from './context'
 import { homePath, profileLabels } from './navigation'
 import { accessMessage } from './session'
@@ -58,10 +59,38 @@ export function SelectCondominiumPage() {
     <Heading level={1}>Escolha seu condomínio</Heading>
     <Text tone="secondary">Olá, {snapshot.identity.usuario.nome}. Escolha o condomínio que deseja acessar agora.</Text>
     <Card><form onSubmit={submit} className={styles.form}>
-      <Select label="Condomínio" required value={selected} onChange={(event) => setSelected(event.target.value)} disabled={pending}
-        options={snapshot.condominiums.map((item) => ({ value: item.id, label: `${item.nome} · ${profileLabels[item.perfil]}${item.status === 'desativado' ? ' · Indisponível' : ''}` }))} />
+      <fieldset className={styles.optionFieldset}>
+        <legend className={styles.optionLegend}>Condomínios disponíveis</legend>
+        {snapshot.condominiums.map((item) => (
+          <label
+            key={item.id}
+            className={cx(styles.optionCard, selected === item.id && styles.optionCardSelected)}
+          >
+            <input
+              type="radio"
+              name="condominio"
+              value={item.id}
+              checked={selected === item.id}
+              disabled={pending}
+              onChange={() => setSelected(item.id)}
+              className={styles.optionInput}
+            />
+            <span className={styles.optionInfo}>
+              <span className={styles.optionName}>{item.nome}</span>
+              {item.status === 'desativado' && (
+                <Text size="xs" tone="secondary">
+                  Indisponível
+                </Text>
+              )}
+            </span>
+            <Badge variant={item.status === 'desativado' ? 'neutral' : 'primary'}>
+              {profileLabels[item.perfil]}
+            </Badge>
+          </label>
+        ))}
+      </fieldset>
       {error && <Notice tone="alert" role="alert">{error}</Notice>}
-      <Button type="submit" loading={pending} disabled={!selected}>Acessar condomínio</Button>
+      <Button type="submit" loading={pending} disabled={!selected} className={styles.fullWidth}>Acessar condomínio</Button>
     </form></Card>
     <div className={styles.actions}>{snapshot.identity.condominio && <Link to="/app">Voltar à minha área</Link>}<Button variant="secondary" onClick={() => client.logout()}>Sair da conta</Button></div>
   </Page><PublicFooter /></>

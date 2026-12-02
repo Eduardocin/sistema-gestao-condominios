@@ -34,6 +34,16 @@
   justify-content: space-between;
 }
 
+.headerTitle {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.headerTitle h2 {
+  margin-bottom: 0;
+}
+
 .pagination {
   justify-content: flex-end;
   margin-top: var(--space-4);

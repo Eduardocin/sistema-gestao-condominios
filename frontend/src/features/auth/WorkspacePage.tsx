@@ -163,52 +163,56 @@ export function WorkspacePage({ area }: { area: string }) {
       workspace={{ name, profile, tools }}
     >
       <div className={styles.content}>
-        <div>
-          <Badge variant="primary">{profile}</Badge>
-          <Heading level={1}>Olá, {identity.usuario.nome}.</Heading>
-          <Text tone="secondary">
-            {area === 'sem-condominio'
-              ? 'Acompanhe as informações da sua conta.'
-              : `Bem-vindo à sua área em ${name}.`}
-          </Text>
-        </div>
-        {area === 'sem-condominio' && (
-          <Notice tone="warning" title={notice.title}>
-            {notice.message}
-          </Notice>
-        )}
-        {(area === 'sem-condominio' || area === 'administracao') && <MyCondominiums />}
-        {area === 'morador' && <ResidentNotices />}
-        {(rejectedPath ||
-          area === 'sem-condominio' ||
-          area === 'morador' ||
-          !identity.administrador_plataforma) && (
-          <div className={styles.tools}>
-            {rejectedPath && (
-              <ButtonLink to={rejectedPath}>Corrigir e reenviar cadastro</ButtonLink>
-            )}
-            {(area === 'sem-condominio' || area === 'morador') && (
-              <ButtonLink to="/app/vincular-unidade" variant="secondary">
-                Vincular unidade
-              </ButtonLink>
-            )}
-            {!identity.administrador_plataforma && (
-              <ButtonLink to="/app/perfil" variant="secondary">
-                Editar perfil
-              </ButtonLink>
-            )}
-            {area === 'morador' &&
-              identity.unidades.some((unit) => unit.abas?.includes('usuarios')) && (
-                <ButtonLink to="/app/morador/permissoes" variant="secondary">
-                  Permissões dos moradores
+        <div className={styles.workspaceHeader}>
+          <div className={styles.workspaceIntro}>
+            <Badge variant="primary">{profile}</Badge>
+            <Heading level={1}>Olá, {identity.usuario.nome}.</Heading>
+            <Text tone="secondary">
+              {area === 'sem-condominio'
+                ? 'Acompanhe as informações da sua conta.'
+                : `Bem-vindo à sua área em ${name}.`}
+            </Text>
+          </div>
+          {(rejectedPath ||
+            area === 'sem-condominio' ||
+            area === 'morador' ||
+            !identity.administrador_plataforma) && (
+            <div className={styles.tools}>
+              {rejectedPath && (
+                <ButtonLink to={rejectedPath} size="sm">
+                  Corrigir e reenviar cadastro
                 </ButtonLink>
               )}
-          </div>
-        )}
+              {(area === 'sem-condominio' || area === 'morador') && (
+                <ButtonLink to="/app/vincular-unidade" variant="secondary" size="sm">
+                  Vincular unidade
+                </ButtonLink>
+              )}
+              {!identity.administrador_plataforma && (
+                <ButtonLink to="/app/perfil" variant="secondary" size="sm">
+                  Editar perfil
+                </ButtonLink>
+              )}
+              {area === 'morador' &&
+                identity.unidades.some((unit) => unit.abas?.includes('usuarios')) && (
+                  <ButtonLink to="/app/morador/permissoes" variant="secondary" size="sm">
+                    Permissões dos moradores
+                  </ButtonLink>
+                )}
+            </div>
+          )}
+        </div>
         <Card>
-          <Heading level={2} size="md">
-            Seu acesso
-          </Heading>
+          <div className={styles.accessHeader}>
+            <Heading level={2} size="md">
+              Seu acesso
+            </Heading>
+            {identity.unidades.length > 0 && (
+              <Badge variant="neutral">
+                {identity.unidades.map((unit) => unit.identificacao).join(', ')}
+              </Badge>
+            )}
+          </div>
           <dl className={styles.details}>
             <div>
               <dt>Nome</dt>
@@ -236,6 +240,13 @@ export function WorkspacePage({ area }: { area: string }) {
             )}
           </dl>
         </Card>
+        {area === 'sem-condominio' && (
+          <Notice tone="warning" title={notice.title}>
+            {notice.message}
+          </Notice>
+        )}
+        {(area === 'sem-condominio' || area === 'administracao') && <MyCondominiums />}
+        {area === 'morador' && <ResidentNotices />}
         {modules[area]?.length > 0 && (
           <section aria-labelledby="modulos-titulo">
             <Heading id="modulos-titulo" level={2} size="md">

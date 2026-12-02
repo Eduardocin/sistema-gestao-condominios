@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
+  Badge,
   Button,
   Card,
   Heading,
@@ -15,6 +16,21 @@ import { AccessDenied } from '../auth/SessionPages'
 import { condominiumAdminError, createCondominiumAdminApi } from './condominium-admin-api'
 import styles from '../resident/ResidentWorkspace.module.css'
 import { platformNavigation } from '../auth/area-navigation'
+
+function condoStatusLabel(status: string) {
+  if (status === 'pendente') return 'Pendente'
+  if (status === 'ativo') return 'Ativo'
+  if (status === 'rejeitado') return 'Rejeitado'
+  if (status === 'desativado') return 'Desativado'
+  return status
+}
+
+function condoStatusVariant(status: string): 'warning' | 'success' | 'alert' | 'neutral' {
+  if (status === 'pendente') return 'warning'
+  if (status === 'ativo') return 'success'
+  if (status === 'rejeitado') return 'alert'
+  return 'neutral'
+}
 
 type Item = {
   id: string
@@ -162,7 +178,12 @@ export function ApprovalPage() {
       }}
     >
       <section className={styles.content}>
-        <Heading level={1}>Análise de condomínios</Heading>
+        <div>
+          <Heading level={1}>Análise de condomínios</Heading>
+          <Text tone="secondary">
+            Revise dados cadastrais, estrutura enviada e acompanhe a situação de cada condomínio.
+          </Text>
+        </div>
         {error && (
           <Notice tone="alert" role="alert">
             {error}
@@ -208,23 +229,28 @@ export function ApprovalPage() {
           {!list && !error && <Text>Carregando condomínios…</Text>}
           {list?.items.length === 0 && <Text>Nenhum condomínio encontrado.</Text>}
           {list?.items.map((item) => (
-            <article className={styles.listItem} key={item.id}>
-              <Heading level={2} size="sm">
-                {item.nome}
-              </Heading>
-              <Text>
-                CNPJ {item.cnpj ?? 'Não informado'} · {item.estrutura.unidades} unidades
-              </Text>
-              <div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={detailLoading || busy}
-                  onClick={() => void open(item.id)}
-                >
-                  Ver detalhes
-                </Button>
+            <article className={styles.condoRow} key={item.id}>
+              <div className={styles.condoRowInfo}>
+                <div className={styles.actions}>
+                  <Heading level={2} size="sm">
+                    {item.nome}
+                  </Heading>
+                  <Badge variant={condoStatusVariant(item.status)}>
+                    {condoStatusLabel(item.status)}
+                  </Badge>
+                </div>
+                <Text size="sm" tone="secondary">
+                  CNPJ {item.cnpj ?? 'Não informado'} · {item.estrutura.unidades} unidades
+                </Text>
               </div>
+              <Button
+                variant={detail?.id === item.id ? 'primary' : 'secondary'}
+                size="sm"
+                disabled={detailLoading || busy}
+                onClick={() => void open(item.id)}
+              >
+                {detail?.id === item.id ? 'Em análise' : 'Ver detalhes'}
+              </Button>
             </article>
           ))}
           {list && list.total > list.page_size && (
@@ -248,14 +274,40 @@ export function ApprovalPage() {
         {detailLoading && <Text role="status">Carregando detalhes do condomínio…</Text>}
         {detail && (
           <Card className={styles.content}>
-            <Heading level={2}>{detail.nome}</Heading>
-            <Text>
-              CNPJ {detail.cnpj ?? 'Não informado'} · Situação {detail.status}
-            </Text>
-            <Text>
-              {detail.endereco.logradouro}, {detail.endereco.numero} · {detail.endereco.bairro},{' '}
-              {detail.endereco.cidade} / {detail.endereco.uf}
-            </Text>
+            <div className={styles.detailHeader}>
+              <Heading level={2}>{detail.nome}</Heading>
+              <Badge variant={condoStatusVariant(detail.status)}>
+                {condoStatusLabel(detail.status)}
+              </Badge>
+            </div>
+            <dl className={styles.detailFacts}>
+              <div>
+                <dt>CNPJ</dt>
+                <dd>{detail.cnpj ?? 'Não informado'}</dd>
+              </div>
+              <div>
+                <dt>Endereço</dt>
+                <dd>
+                  {detail.endereco.logradouro}, {detail.endereco.numero} · {detail.endereco.bairro},{' '}
+                  {detail.endereco.cidade} / {detail.endereco.uf}
+                </dd>
+              </div>
+              <div>
+                <dt>Estrutura</dt>
+                <dd>
+                  {detail.estrutura.blocos} bloco(s), {detail.estrutura.andares} andar(es),{' '}
+                  {detail.estrutura.unidades} unidade(s)
+                </dd>
+              </div>
+              {detail.administracao && (
+                <div>
+                  <dt>Administração</dt>
+                  <dd>
+                    {detail.administracao.nome} · {detail.administracao.email}
+                  </dd>
+                </div>
+              )}
+            </dl>
             {detail.possivel_duplicidade.length > 0 && (
               <Notice tone="warning" title="Possíveis cadastros duplicados">
                 {detail.possivel_duplicidade.map((item) => (
@@ -268,11 +320,6 @@ export function ApprovalPage() {
             {detail.documentos.map((document) => (
               <Text key={document.arquivo_id}>Documento: {document.nome_original}</Text>
             ))}
-            {detail.administracao && (
-              <Text>
-                Administração {detail.administracao.nome} · {detail.administracao.email}
-              </Text>
-            )}
             {detail.blocos.map((block) => (
               <div key={block.id}>
                 <Heading level={3} size="sm">
@@ -315,7 +362,7 @@ export function ApprovalPage() {
                     Aprovar condomínio
                   </Button>
                   <Button
-                    variant="alert"
+                    variant="secondary"
                     disabled={busy || !reason.trim()}
                     onClick={() => void decide('rejeicao')}
                   >

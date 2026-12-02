@@ -61,33 +61,36 @@ export function SelectCondominiumPage() {
     <Card><form onSubmit={submit} className={styles.form}>
       <fieldset className={styles.optionFieldset}>
         <legend className={styles.optionLegend}>Condomínios disponíveis</legend>
-        {snapshot.condominiums.map((item) => (
-          <label
-            key={item.id}
-            className={cx(styles.optionCard, selected === item.id && styles.optionCardSelected)}
-          >
-            <input
-              type="radio"
-              name="condominio"
-              value={item.id}
-              checked={selected === item.id}
-              disabled={pending}
-              onChange={() => setSelected(item.id)}
-              className={styles.optionInput}
-            />
-            <span className={styles.optionInfo}>
-              <span className={styles.optionName}>{item.nome}</span>
-              {item.status === 'desativado' && (
-                <Text size="xs" tone="secondary">
-                  Indisponível
-                </Text>
-              )}
-            </span>
-            <Badge variant={item.status === 'desativado' ? 'neutral' : 'primary'}>
-              {profileLabels[item.perfil]}
-            </Badge>
-          </label>
-        ))}
+        {snapshot.condominiums.map((item) => {
+          const disabledOption = pending || item.status === 'desativado'
+          return (
+            <label
+              key={item.id}
+              className={cx(styles.optionCard, selected === item.id && styles.optionCardSelected)}
+            >
+              <span className={styles.optionMain}>
+                <input
+                  type="radio"
+                  name="condominio"
+                  value={item.id}
+                  checked={selected === item.id}
+                  disabled={disabledOption}
+                  onChange={() => setSelected(item.id)}
+                  className={styles.optionInput}
+                />
+                <span className={styles.optionInfo}>
+                  <span className={styles.optionName}>{item.nome}</span>
+                  {item.status === 'desativado' && (
+                    <span className={styles.optionStatus}>Indisponível</span>
+                  )}
+                </span>
+              </span>
+              <Badge variant={item.status === 'desativado' ? 'neutral' : 'primary'}>
+                {profileLabels[item.perfil]}
+              </Badge>
+            </label>
+          )
+        })}
       </fieldset>
       {error && <Notice tone="alert" role="alert">{error}</Notice>}
       <Button type="submit" loading={pending} disabled={!selected} className={styles.fullWidth}>Acessar condomínio</Button>

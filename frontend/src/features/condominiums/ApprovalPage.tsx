@@ -246,10 +246,12 @@ export function ApprovalPage() {
               <Button
                 variant={detail?.id === item.id ? 'primary' : 'secondary'}
                 size="sm"
+                aria-pressed={detail?.id === item.id}
+                aria-label={`Ver detalhes de ${item.nome}`}
                 disabled={detailLoading || busy}
                 onClick={() => void open(item.id)}
               >
-                {detail?.id === item.id ? 'Em análise' : 'Ver detalhes'}
+                Ver detalhes
               </Button>
             </article>
           ))}

@@ -3,7 +3,7 @@
   font-family: var(--font-family-display);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--letter-spacing-heading);
   color: var(--color-text-main);
 }
 

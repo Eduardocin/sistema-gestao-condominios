@@ -208,8 +208,10 @@ export function WorkspacePage({ area }: { area: string }) {
               Seu acesso
             </Heading>
             {identity.unidades.length > 0 && (
-              <Badge variant="neutral">
-                {identity.unidades.map((unit) => unit.identificacao).join(', ')}
+              <Badge variant="neutral" wrap>
+                {identity.unidades.length === 1
+                  ? '1 unidade'
+                  : `${identity.unidades.length} unidades`}
               </Badge>
             )}
           </div>

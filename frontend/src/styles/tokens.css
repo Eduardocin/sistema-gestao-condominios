@@ -65,6 +65,7 @@
   --font-size-3xl: 2rem;
   --font-size-display: clamp(2.5rem, 5vw, 4rem);
   --letter-spacing-display: -0.04em;
+  --letter-spacing-heading: -0.02em;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;

@@ -401,12 +401,6 @@ function OccurrenceDetail({
       </div>
       <dl className={styles.facts}>
         <div>
-          <dt>Situação</dt>
-          <dd>
-            <StatusBadge status={item.status} />
-          </dd>
-        </div>
-        <div>
           <dt>Unidade</dt>
           <dd>{item.unidade.identificacao}</dd>
         </div>
@@ -501,7 +495,12 @@ function OccurrenceDetail({
           onChange={setResponsibleId}
         />
         <div className={styles.actions}>
-          <Button type="submit" variant="secondary" loading={pending} disabled={!responsibles.list?.length}>
+          <Button
+            type="submit"
+            variant={item.status === 'em_aberto' ? 'secondary' : 'primary'}
+            loading={pending}
+            disabled={!responsibles.list?.length}
+          >
             Enviar resposta
           </Button>
           {item.status === 'em_aberto' && (

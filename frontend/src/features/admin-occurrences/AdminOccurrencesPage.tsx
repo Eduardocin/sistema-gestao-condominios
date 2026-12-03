@@ -389,20 +389,17 @@ function OccurrenceDetail({
   return (
     <div className={styles.detail}>
       <div className={styles.header}>
-        <Heading level={2} size="md" ref={headingRef} tabIndex={-1} className={styles.heading}>
-          {item.titulo}
-        </Heading>
+        <div className={styles.headerTitle}>
+          <Heading level={2} size="md" ref={headingRef} tabIndex={-1} className={styles.heading}>
+            {item.titulo}
+          </Heading>
+          <StatusBadge status={item.status} />
+        </div>
         <Button size="sm" variant="secondary" onClick={onClose}>
           Fechar detalhe
         </Button>
       </div>
       <dl className={styles.facts}>
-        <div>
-          <dt>Situação</dt>
-          <dd>
-            <StatusBadge status={item.status} />
-          </dd>
-        </div>
         <div>
           <dt>Unidade</dt>
           <dd>{item.unidade.identificacao}</dd>
@@ -498,12 +495,16 @@ function OccurrenceDetail({
           onChange={setResponsibleId}
         />
         <div className={styles.actions}>
-          <Button type="submit" loading={pending} disabled={!responsibles.list?.length}>
+          <Button
+            type="submit"
+            variant={item.status === 'em_aberto' ? 'secondary' : 'primary'}
+            loading={pending}
+            disabled={!responsibles.list?.length}
+          >
             Enviar resposta
           </Button>
           {item.status === 'em_aberto' && (
             <Button
-              variant="success"
               disabled={pending}
               onClick={() => {
                 setFeedback(undefined)

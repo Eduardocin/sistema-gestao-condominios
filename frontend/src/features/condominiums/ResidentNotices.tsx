@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Badge, Card, Heading, Notice, Text } from '../../components'
+import { cx } from '../../utils/cx'
 import { useAuth } from '../auth/context'
 import styles from '../resident/ResidentWorkspace.module.css'
 
@@ -31,11 +32,19 @@ export function ResidentNotices() {
   if (!items.length) return null
   return (
     <Card className={styles.content}>
-      <Heading level={2} size="md">
-        Avisos do condomínio
-      </Heading>
+      <div className={styles.noticesHeader}>
+        <Heading level={2} size="md">
+          Avisos do condomínio
+        </Heading>
+        <Badge variant="neutral">
+          {items.length === 1 ? '1 vigente' : `${items.length} vigentes`}
+        </Badge>
+      </div>
       {items.map((item) => (
-        <article key={item.id} className={styles.listItem}>
+        <article
+          key={item.id}
+          className={cx(styles.noticeItem, item.importante && styles.noticeItemImportant)}
+        >
           <div className={styles.actions}>
             <Heading level={3} size="sm">
               {item.titulo}

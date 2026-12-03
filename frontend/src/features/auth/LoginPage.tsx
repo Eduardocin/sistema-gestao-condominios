@@ -32,10 +32,12 @@ export function LoginPage() {
         <Input label="E-mail" name="email" type="email" autoComplete="username" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} disabled={pending} placeholder="nome@exemplo.com" />
         <Input label="Senha" name="password" type="password" autoComplete="current-password" maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} disabled={pending} />
         {(error || snapshot.message) && <Notice tone="alert" role="alert">{error || snapshot.message}</Notice>}
-        <Button type="submit" loading={pending}>Entrar</Button>
-        <Text size="sm" className={styles.link}><Link to="/recuperar-senha">Esqueci minha senha</Link></Text>
+        <Button type="submit" loading={pending} className={styles.fullWidth}>Entrar</Button>
       </form>
-      <Text size="sm" className={styles.link}>Ainda não tem conta? <Link to="/cadastro">Cadastre-se</Link></Text>
+      <div className={styles.loginFooter}>
+        <Text size="sm"><Link to="/recuperar-senha">Esqueci minha senha</Link></Text>
+        <Text size="sm">Ainda não tem conta? <Link to="/cadastro">Cadastre-se</Link></Text>
+      </div>
     </Card><Link to="/">← Voltar à apresentação</Link>
   </Page><PublicFooter /></>
 }
